@@ -1,4 +1,12 @@
-id,name,symbol,description,stats
-1,Rusty Sword,/,An old iron blade,+3 ATK
-2,Health Potion,!,Restores 10 HP,+10 HP
-3,Wooden Shield,),Light buckler,+2 DEF
+id,name,symbol,equippable,type,description,stats
+1,Rusty Sword,/,true,weapon,An old iron blade,+3 ATK
+2,Health Potion,!,false,consumable,Restores 10 HP,+10 HP
+3,Wooden Shield,),true,shield,Light buckler,+2 DEF
+4,Rusty Helmet,o,true,invhead,An old iron helmet,+3 DEF
+5,Rusty Chestplate,m,true,invthorso,An old iron chestplate,+5 DEF
+6,Rusty Legings,n,true,invlegs,An old iron legings,+4 DEF
+7,Rusty Boots,:,true,invfeet,An old iron boots,+1 DEF
+8,Iron Helmet,o,true,invhead,An iron helmet,+4 DEF
+9,Iron Chestplate,m,true,invthorso,An iron chestplate,+8 DEF
+10,Iron Legings,n,true,invlegs,An iron legings,+6 DEF
+11,Iron Boots,:,true,invfeet,An iron boots,+2 DEF

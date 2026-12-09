@@ -1,6 +1,6 @@
 namespace NullDescent;
 
-public class Tile(string name, char symbol, ConsoleColor color, bool isOcupied, bool isWalkable, bool interactable)
+public class Tile(string name, char symbol, ConsoleColor color, bool isOcupied, bool isWalkable, bool interactable, bool? blocksVision = null)
 {
     public string Name { get; set; } = name;
     public char Symbol { get; set; } = symbol;
@@ -8,4 +8,5 @@ public class Tile(string name, char symbol, ConsoleColor color, bool isOcupied, 
     public bool IsOcupied { get; set; } = isOcupied;
     public bool IsWalkable { get; set; } = isWalkable;
     public bool Interactable { get; set; } = interactable;
+    public bool BlocksVision { get; set; } = blocksVision ?? (!isWalkable && name != "Water");
 }

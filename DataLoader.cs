@@ -1,0 +1,86 @@
+using System.Globalization;
+
+namespace NullDescent;
+
+public static class DataLoader
+{
+    public static List<Entity> LoadEntityTemplates(string filePath)
+    {
+        var list = new List<Entity>();
+        if (!File.Exists(filePath)) return list;
+
+        string[] lines = File.ReadAllLines(filePath);
+        for (int i = 1; i < lines.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(lines[i])) continue;
+            string[] p = lines[i].Split(',');
+            if (p.Length >= 6)
+            {
+                double baseDmg = double.TryParse(p[5].Trim(), CultureInfo.InvariantCulture, out double dmg) ? dmg : 1.0;
+                EntityBehavior behavior = p.Length >= 7 && Enum.TryParse(p[6].Trim(), true, out EntityBehavior b)
+                    ? b
+                    : EntityBehavior.Hostile;
+                int baseArmor = p.Length >= 8 && int.TryParse(p[7].Trim(), out int arm) ? arm : 0;
+                int baseAgility = p.Length >= 9 && int.TryParse(p[8].Trim(), out int agi) ? agi : 10;
+
+                list.Add(new Entity(
+                    int.Parse(p[0].Trim()),
+                    p[1].Trim(),
+                    p[2].Trim()[0],
+                    int.Parse(p[3].Trim()),
+                    int.Parse(p[4].Trim()),
+                    baseDmg,
+                    null,
+                    0, 0,
+                    false,
+                    behavior,
+                    true,
+                    baseArmor,
+                    0,
+                    baseAgility));
+            }
+        }
+        return list;
+    }
+
+    public static List<Item> LoadItemTemplates(string filePath)
+    {
+        var list = new List<Item>();
+        if (!File.Exists(filePath)) return list;
+
+        string[] lines = File.ReadAllLines(filePath);
+        for (int i = 1; i < lines.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(lines[i])) continue;
+            string[] p = lines[i].Split(',');
+            if (p.Length >= 3)
+            {
+                list.Add(new Item(int.Parse(p[0]), p[1].Trim(), p[2].Trim()[0], 0, 0, bool.Parse(p[3].Trim()), p[4].Trim())
+                {
+                    Description = p.Length >= 4 ? p[5].Trim() : string.Empty,
+                    Stats = p.Length >= 5 ? p[6].Trim() : string.Empty
+                });
+            }
+        }
+        return list;
+    }
+
+    public static List<Tile> LoadTileTemplates(string filePath)
+    {
+        var list = new List<Tile>();
+        if (!File.Exists(filePath)) return list;
+
+        string[] lines = File.ReadAllLines(filePath);
+        for (int i = 1; i < lines.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(lines[i])) continue;
+            string[] p = lines[i].Split(',');
+            if (p.Length >= 6)
+            {
+                Enum.TryParse(p[2].Trim(), true, out ConsoleColor color);
+                list.Add(new Tile(p[0].Trim(), p[1].Trim()[0], color, bool.Parse(p[3]), bool.Parse(p[4]), bool.Parse(p[5])));
+            }
+        }
+        return list;
+    }
+}

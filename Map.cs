@@ -119,4 +119,63 @@ public class Map
         
         return sb.ToString();
     }
+
+    public HashSet<(int X, int Y)> ComputeFieldOfView(int originX, int originY, int radius)
+    {
+        var visible = new HashSet<(int X, int Y)>();
+        if (!IsWithinBounds(originX, originY)) return visible;
+
+        visible.Add((originX, originY));
+
+        for (int y = originY - radius; y <= originY + radius; y++)
+        {
+            for (int x = originX - radius; x <= originX + radius; x++)
+            {
+                if (!IsWithinBounds(x, y)) continue;
+
+                int dx = x - originX;
+                int dy = y - originY;
+                if (dx * dx + dy * dy > radius * radius) continue;
+
+                CastRay(originX, originY, x, y, visible);
+            }
+        }
+
+        return visible;
+    }
+
+    private void CastRay(int x0, int y0, int x1, int y1, HashSet<(int X, int Y)> visible)
+    {
+        int dx = Math.Abs(x1 - x0);
+        int dy = Math.Abs(y1 - y0);
+        int sx = x0 < x1 ? 1 : -1;
+        int sy = y0 < y1 ? 1 : -1;
+        int err = dx - dy;
+
+        int x = x0;
+        int y = y0;
+
+        while (true)
+        {
+            visible.Add((x, y));
+            
+            if ((x != x0 || y != y0) && _tiles[x, y].BlocksVision)
+                break;
+
+            if (x == x1 && y == y1)
+                break;
+
+            int e2 = 2 * err;
+            if (e2 > -dy)
+            {
+                err -= dy;
+                x += sx;
+            }
+            if (e2 < dx)
+            {
+                err += dx;
+                y += sy;
+            }
+        }
+    }
 }

@@ -1,7 +1,7 @@
-id,name,symbol,defaultHealth,currentHealth,behavior
-2,Goblin,G,15,15,Hostile
-3,Orc,O,25,25,Hostile
-4,Troll,T,40,40,Hostile
-5,Merchant,M,30,30,Friendly
-6,Deer,d,10,10,Neutral
-7,Wolf,w,18,18,PassiveAggressive
+id,name,symbol,defaultHealth,currentHealth,baseDMG,behavior,baseArmor,agility
+2,Goblin,G,18,18,3,Hostile,5,16
+3,Orc,O,35,35,6,Hostile,15,2
+4,Troll,T,45,45,8,Hostile,20,1
+5,Merchant,M,30,30,2,Friendly,5,10
+6,Deer,d,10,10,1,Neutral,0,18
+7,Wolf,w,18,18,4,PassiveAggressive,5,14

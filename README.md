@@ -1,34 +1,37 @@
-# Terminal Roguelike (C#)
-> A classic text-based roguelike game running entirely in the console, built as a university project. 
+# Null-Descent
+> Rogalik w Terminalu (C#)
 
 ![Status: Work in Progress](https://img.shields.io/badge/Status-Work_in_Progress-yellow)
 ![Language: C#](https://img.shields.io/badge/Language-C%23-blue)
 
-## About the Project
-This project is an exploration of procedural generation and turn-based mechanics using **C#**. It is currently in the early stages of development (started recently), focusing on building the core engine, grid movement, and basic terminal rendering.
+## O Projekcie Gry
+Gra jest pisana w języku **C#**, dodatkowo cała gra ma działać w konsoli i napisana bez użycia żadnych dodatkowych bibliotek.
 
-## Current Status & Roadmap
-*This project is heavily under development.*
+## Fabuła Gry
+. . .
 
-**Currently Implemented:**
-- [x] Basic terminal grid rendering
-- [x] Player movement (Arrows)
-- [x] Basic map boundaries
-- [x] Collision detection (walls)
-- [x] Basic enemies and turn-based combat
-- [x] Interaction thru the key E 
+## Obecny stan i plan działań
 
-**Planned Features:**
-- [ ] Procedural dungeon generation (rooms and corridors)
-- [ ] Better enemies
-- [ ] Items implementation
-- [ ] Loot and inventory system
-- [ ] Win/Loss conditions
-- [ ] Movement switch to 8 directions (Maybe, probably not)
+**Obecnie wdrożone:**
+- [x] Podstawowe renderowanie siatki w terminalu
+- [x] Poruszanie się gracza (WASD)
+- [x] Podstawowe granice mapy
+- [x] Wykrywanie kolizji (ściany)
+- [x] Podstawowi przeciwnicy i walka turowa
+- [x] Interakcja za pomocą klawisza E
+- [x] Częsciowa implementacja przedmiotów
+- [x] Dodanie menu "Builder/Debug tool" {'='}
+- [x] Losowość pojawiania się postaci
+- [x] Kierunek interakcji (WASD/strzałki) ostatni kierunek poruszania jest kierunkiem interakcji chyba że chce się zmienić to można strzałkami
+
+**Planowane do wdrożenia:**
+- [ ] Proceduralne generowanie lochów (pomieszczenia i korytarze)
+- [ ] Ulepszenie wrogów
+- [ ] Implementacja przedmiotów
+- [ ] System łupów i ekwipunku
+- [ ] Warunki zwycięstwa/porażki
+- [ ] System craftingu
 
 ## Tech Stack
 - **Language:** C# (.NET)
 - **Environment:** Console / Terminal
-
-## How to Run
-Since this is a console application, you can run it using the standard .NET CLI.
