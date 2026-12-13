@@ -1,3 +1,4 @@
+> **Language / Język:** **English** | [Polski (README.pl.md)](README.pl.md)
 # Null-Descent
 > A zero-dependency, real-time terminal roguelike written from scratch in C# (.NET 10).
 
