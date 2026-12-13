@@ -23,237 +23,260 @@ internal static class Program
         var tileTemplates = DataLoader.LoadTileTemplates("tiles.csv");
         var renderer = new GameRenderer(MapWidth, MapHeight);
 
-        bool keepPlaying = true;
-        while (keepPlaying)
+        while (true)
         {
-            Console.Clear();
-            renderer.InvalidateBuffer();
+            var menuAction = MainMenu.Show();
+            if (menuAction == MainMenuAction.Exit)
+                return;
 
-            char facing = 'N';
-            bool showFov = false;
-
-            var gameMap = new Map(MapWidth, MapHeight);
-            WorldActions.BuildDefaultLayout(gameMap);
-
-            var player = new Entity(
-                1,
-                "Player",
-                '@',
-                30,
-                30,
-                4,
-                null,
-                2,
-                2,
-                false,
-                EntityBehavior.Friendly,
-                baseArmor: 10,
-                baseMagicResist: 0,
-                baseAgility: 10);
-
-            WorldActions.SpawnRandomEntities(4, entityTemplates, gameMap, player, Rnd);
-
-            var messageLog = new Queue<string>();
-            void AddLog(string msg)
+            bool keepPlaying = true;
+            while (keepPlaying)
             {
-                if (string.IsNullOrWhiteSpace(msg)) return;
-                messageLog.Enqueue($"[{DateTime.Now:mm:ss}] {msg}");
-                while (messageLog.Count > 3) messageLog.Dequeue();
-            }
+                Console.Clear();
+                renderer.InvalidateBuffer();
 
-            AddLog("Tryb REAL-TIME aktywny! Ruch: WASD, obrot: strzalki, interakcja: E, cechy: C.");
+                char facing = 'N';
+                bool showFov = false;
 
-            double playerMoveTimer = 0.0;
-            double playerAttackTimer = 0.0;
-            double hudRefreshTimer = 0.0;
+                var gameMap = new Map(MapWidth, MapHeight);
+                WorldActions.BuildDefaultLayout(gameMap);
 
-            int framesSinceLastSample = 0;
-            double fpsSampleTimer = 0.0;
-            double currentFps = 60.0;
-            double lastFrameMs = 16.0;
-            double sessionElapsedSeconds = 0.0;
-            int killCount = 0;
+                var player = new Entity(
+                    1,
+                    "Player",
+                    '@',
+                    30,
+                    30,
+                    4,
+                    null,
+                    2,
+                    2,
+                    false,
+                    EntityBehavior.Friendly,
+                    baseArmor: 10,
+                    baseMagicResist: 0,
+                    baseAgility: 10);
 
-            var stopwatch = Stopwatch.StartNew();
-            long lastMs = stopwatch.ElapsedMilliseconds;
+                WorldActions.SpawnRandomEntities(4, entityTemplates, gameMap, player, Rnd);
 
-            while (player.IsAlive)
-            {
-                long nowMs = stopwatch.ElapsedMilliseconds;
-                double deltaTime = (nowMs - lastMs) / 1000.0;
-                lastMs = nowMs;
-
-                lastFrameMs = deltaTime * 1000.0;
-                sessionElapsedSeconds += deltaTime;
-                framesSinceLastSample++;
-                fpsSampleTimer += deltaTime;
-
-                if (fpsSampleTimer >= 0.25)
+                var messageLog = new Queue<string>();
+                void AddLog(string msg)
                 {
-                    currentFps = framesSinceLastSample / fpsSampleTimer;
-                    framesSinceLastSample = 0;
-                    fpsSampleTimer = 0.0;
+                    if (string.IsNullOrWhiteSpace(msg)) return;
+                    messageLog.Enqueue($"[{DateTime.Now:mm:ss}] {msg}");
+                    while (messageLog.Count > 3) messageLog.Dequeue();
                 }
 
-                if (playerMoveTimer > 0) playerMoveTimer -= deltaTime;
-                if (playerAttackTimer > 0) playerAttackTimer -= deltaTime;
-                if (hudRefreshTimer > 0) hudRefreshTimer -= deltaTime;
+                AddLog(Loc.LogWelcome);
 
-                int currentViewRadius = PlayerViewRadius + player.Attributes.FovRadiusBonus;
-                var visibleTiles = gameMap.ComputeFieldOfView(player.PositionX, player.PositionY, currentViewRadius);
+                double playerMoveTimer = 0.0;
+                double playerAttackTimer = 0.0;
+                double hudRefreshTimer = 0.0;
 
-                // 1. Handle player input
-                while (Console.KeyAvailable)
+                int framesSinceLastSample = 0;
+                double fpsSampleTimer = 0.0;
+                double currentFps = 60.0;
+                double lastFrameMs = 16.0;
+                double sessionElapsedSeconds = 0.0;
+                int killCount = 0;
+
+                var stopwatch = Stopwatch.StartNew();
+                long lastMs = stopwatch.ElapsedMilliseconds;
+                bool returnToMainMenu = false;
+
+                while (player.IsAlive && !returnToMainMenu)
                 {
-                    var keyInfo = Console.ReadKey(true);
+                    long nowMs = stopwatch.ElapsedMilliseconds;
+                    double deltaTime = (nowMs - lastMs) / 1000.0;
+                    lastMs = nowMs;
 
-                    if (keyInfo.Key == ConsoleKey.Escape)
-                        return;
+                    lastFrameMs = deltaTime * 1000.0;
+                    sessionElapsedSeconds += deltaTime;
+                    framesSinceLastSample++;
+                    fpsSampleTimer += deltaTime;
 
-                    if (keyInfo.KeyChar == '=')
+                    if (fpsSampleTimer >= 0.25)
                     {
-                        DebugMenu.Open(gameMap, player, facing, MapWidth, renderer, entityTemplates, itemTemplates, tileTemplates, visibleTiles, showFov, Rnd);
-                        Console.Clear();
-                        renderer.InvalidateBuffer();
-                        lastMs = stopwatch.ElapsedMilliseconds;
-                        break;
+                        currentFps = framesSinceLastSample / fpsSampleTimer;
+                        framesSinceLastSample = 0;
+                        fpsSampleTimer = 0.0;
                     }
 
-                    if (keyInfo.Key == ConsoleKey.C)
+                    if (playerMoveTimer > 0) playerMoveTimer -= deltaTime;
+                    if (playerAttackTimer > 0) playerAttackTimer -= deltaTime;
+                    if (hudRefreshTimer > 0) hudRefreshTimer -= deltaTime;
+
+                    int currentViewRadius = PlayerViewRadius + player.Attributes.FovRadiusBonus;
+                    var visibleTiles = gameMap.ComputeFieldOfView(player.PositionX, player.PositionY, currentViewRadius);
+
+                    // 1. Handle player input
+                    while (Console.KeyAvailable)
                     {
-                        CharacterMenu.Open(player, MapWidth);
-                        Console.Clear();
-                        renderer.InvalidateBuffer();
-                        lastMs = stopwatch.ElapsedMilliseconds;
-                        break;
-                    }
+                        var keyInfo = Console.ReadKey(true);
 
-                    if (keyInfo.Key == ConsoleKey.P)
-                    {
-                        showFov = !showFov;
-                        AddLog($"Pole widzenia (FOV): {(showFov ? "WLACZONE" : "WYLACZONE")}");
-                        continue;
-                    }
-
-                    if (keyInfo.Key == ConsoleKey.H)
-                    {
-                        int healed = player.Heal(15);
-                        if (healed > 0) AddLog($"Uleczono +{healed} HP.");
-                        continue;
-                    }
-
-                    if (keyInfo.Key == ConsoleKey.UpArrow) { facing = 'N'; continue; }
-                    if (keyInfo.Key == ConsoleKey.DownArrow) { facing = 'S'; continue; }
-                    if (keyInfo.Key == ConsoleKey.LeftArrow) { facing = 'W'; continue; }
-                    if (keyInfo.Key == ConsoleKey.RightArrow) { facing = 'E'; continue; }
-
-                    if (keyInfo.Key == ConsoleKey.E)
-                    {
-                        string? interactMsg = WorldActions.Interact(gameMap, facing, player.PositionX, player.PositionY);
-                        if (interactMsg != null) AddLog(interactMsg);
-                        continue;
-                    }
-
-                    int dx = 0, dy = 0;
-                    switch (keyInfo.Key)
-                    {
-                        case ConsoleKey.W: dy = -1; facing = 'N'; break;
-                        case ConsoleKey.S: dy = 1; facing = 'S'; break;
-                        case ConsoleKey.A: dx = -1; facing = 'W'; break;
-                        case ConsoleKey.D: dx = 1; facing = 'E'; break;
-                        default: continue;
-                    }
-
-                    int nextX = player.PositionX + dx;
-                    int nextY = player.PositionY + dy;
-
-                    var bumpedEntity = gameMap.GetEntityAt(nextX, nextY);
-                    if (bumpedEntity != null)
-                    {
-                        if (bumpedEntity.Behavior == EntityBehavior.Friendly)
+                        if (keyInfo.Key == ConsoleKey.Escape)
                         {
-                            if (playerMoveTimer <= 0)
-                            {
-                                playerMoveTimer = PlayerMoveCooldown;
-                                AddLog($"{bumpedEntity.Name}: \"Witaj wedrowcze!\"");
-                            }
+                            returnToMainMenu = true;
+                            keepPlaying = false;
+                            break;
                         }
-                        else if (playerAttackTimer <= 0)
-                        {
-                            playerAttackTimer = PlayerAttackCooldown;
-                            var combatLog = player.DealDamage(bumpedEntity, AttackType.Melee, Rnd);
 
-                            if (combatLog.IsDodged)
+                        if (keyInfo.KeyChar == '=')
+                        {
+                            DebugMenu.Open(gameMap, player, facing, MapWidth, renderer, entityTemplates, itemTemplates, tileTemplates, visibleTiles, showFov, Rnd);
+                            Console.Clear();
+                            renderer.InvalidateBuffer();
+                            lastMs = stopwatch.ElapsedMilliseconds;
+                            break;
+                        }
+
+                        if (keyInfo.Key == ConsoleKey.C)
+                        {
+                            CharacterMenu.Open(player, MapWidth);
+                            Console.Clear();
+                            renderer.InvalidateBuffer();
+                            lastMs = stopwatch.ElapsedMilliseconds;
+                            break;
+                        }
+
+                        if (keyInfo.Key == ConsoleKey.L)
+                        {
+                            Loc.Toggle();
+                            AddLog(Loc.LogLangChanged);
+                            continue;
+                        }
+
+                        if (keyInfo.Key == ConsoleKey.P)
+                        {
+                            showFov = !showFov;
+                            AddLog(Loc.LogFovToggled(showFov));
+                            continue;
+                        }
+
+                        if (keyInfo.Key == ConsoleKey.H)
+                        {
+                            int healed = player.Heal(15);
+                            if (healed > 0) AddLog(Loc.LogHealed(healed));
+                            continue;
+                        }
+
+                        if (keyInfo.Key == ConsoleKey.UpArrow) { facing = 'N'; continue; }
+                        if (keyInfo.Key == ConsoleKey.DownArrow) { facing = 'S'; continue; }
+                        if (keyInfo.Key == ConsoleKey.LeftArrow) { facing = 'W'; continue; }
+                        if (keyInfo.Key == ConsoleKey.RightArrow) { facing = 'E'; continue; }
+
+                        if (keyInfo.Key == ConsoleKey.E)
+                        {
+                            string? interactMsg = WorldActions.Interact(gameMap, facing, player.PositionX, player.PositionY);
+                            if (interactMsg != null) AddLog(interactMsg);
+                            continue;
+                        }
+
+                        int dx = 0, dy = 0;
+                        switch (keyInfo.Key)
+                        {
+                            case ConsoleKey.W: dy = -1; facing = 'N'; break;
+                            case ConsoleKey.S: dy = 1; facing = 'S'; break;
+                            case ConsoleKey.A: dx = -1; facing = 'W'; break;
+                            case ConsoleKey.D: dx = 1; facing = 'E'; break;
+                            default: continue;
+                        }
+
+                        int nextX = player.PositionX + dx;
+                        int nextY = player.PositionY + dy;
+
+                        var bumpedEntity = gameMap.GetEntityAt(nextX, nextY);
+                        if (bumpedEntity != null)
+                        {
+                            if (bumpedEntity.Behavior == EntityBehavior.Friendly)
                             {
-                                AddLog($"{bumpedEntity.Name} wykonal UNIK!");
-                            }
-                            else
-                            {
-                                string critInfo = combatLog.IsCritical ? " [KRYTYK!]" : "";
-                                if (bumpedEntity.IsAlive)
+                                if (playerMoveTimer <= 0)
                                 {
-                                    AddLog($"Trafiasz {bumpedEntity.Name} za {combatLog.FinalDamage} obr.{critInfo} (k6:{combatLog.DiceRoll})");
+                                    playerMoveTimer = PlayerMoveCooldown;
+                                    AddLog(Loc.LogFriendlyGreeting(bumpedEntity.DisplayName));
+                                }
+                            }
+                            else if (playerAttackTimer <= 0)
+                            {
+                                playerAttackTimer = PlayerAttackCooldown;
+                                var combatLog = player.DealDamage(bumpedEntity, AttackType.Melee, Rnd);
+
+                                if (combatLog.IsDodged)
+                                {
+                                    AddLog(Loc.LogEnemyDodged(bumpedEntity.DisplayName));
                                 }
                                 else
                                 {
-                                    killCount++;
-                                    int levelsGained = player.AddExperience(bumpedEntity.XpReward);
-                                    string lvlUpInfo = levelsGained > 0 ? $" [AWANS NA LVL {player.Level}! Wcisnij C]" : "";
-                                    AddLog($"Zabiles {bumpedEntity.Name} (+{bumpedEntity.XpReward} XP){lvlUpInfo}");
-                                    gameMap.RemoveEntity(bumpedEntity);
+                                    string critInfo = combatLog.IsCritical ? Loc.LogCritTag : "";
+                                    if (bumpedEntity.IsAlive)
+                                    {
+                                        AddLog(Loc.LogPlayerHit(bumpedEntity.DisplayName, combatLog.FinalDamage, critInfo, combatLog.DiceRoll));
+                                    }
+                                    else
+                                    {
+                                        killCount++;
+                                        int levelsGained = player.AddExperience(bumpedEntity.XpReward);
+                                        AddLog(Loc.LogEnemyKilled(bumpedEntity.DisplayName, bumpedEntity.XpReward, levelsGained, player.Level));
+                                        gameMap.RemoveEntity(bumpedEntity);
+                                    }
                                 }
                             }
                         }
+                        else if (playerMoveTimer <= 0 && WorldActions.IsWithinBounds(gameMap, nextX, nextY) && gameMap.GetTile(nextX, nextY).IsWalkable)
+                        {
+                            player.PositionX = nextX;
+                            player.PositionY = nextY;
+                            playerMoveTimer = PlayerMoveCooldown;
+                        }
                     }
-                    else if (playerMoveTimer <= 0 && WorldActions.IsWithinBounds(gameMap, nextX, nextY) && gameMap.GetTile(nextX, nextY).IsWalkable)
+
+                    if (returnToMainMenu) break;
+
+                    // 2. Update entities in real-time
+                    foreach (var entity in gameMap.Entities.ToList())
                     {
-                        player.PositionX = nextX;
-                        player.PositionY = nextY;
-                        playerMoveTimer = PlayerMoveCooldown;
+                        if (!entity.IsAlive) continue;
+
+                        string? actionMsg = entity.UpdateRealTime(deltaTime, gameMap, player, Rnd);
+                        if (!string.IsNullOrEmpty(actionMsg))
+                        {
+                            AddLog(actionMsg);
+                        }
+
+                        if (!player.IsAlive) break;
                     }
-                }
 
-                // 2. Update entities in real-time
-                foreach (var entity in gameMap.Entities.ToList())
-                {
-                    if (!entity.IsAlive) continue;
+                    // 3. Render frame & HUD
+                    currentViewRadius = PlayerViewRadius + player.Attributes.FovRadiusBonus;
+                    visibleTiles = gameMap.ComputeFieldOfView(player.PositionX, player.PositionY, currentViewRadius);
+                    renderer.RenderMapBuffered(gameMap, player, facing, visibleTiles, showFov);
 
-                    string? actionMsg = entity.UpdateRealTime(deltaTime, gameMap, player, Rnd);
-                    if (!string.IsNullOrEmpty(actionMsg))
+                    if (hudRefreshTimer <= 0)
                     {
-                        AddLog(actionMsg);
+                        hudRefreshTimer = 0.10;
+                        renderer.DrawSideHud(
+                            gameMap,
+                            player,
+                            facing,
+                            visibleTiles,
+                            playerAttackTimer,
+                            PlayerAttackCooldown,
+                            showFov,
+                            currentFps,
+                            lastFrameMs,
+                            sessionElapsedSeconds,
+                            killCount);
+                        renderer.DrawCombatLog(messageLog);
                     }
 
-                    if (!player.IsAlive) break;
+                    Thread.Sleep(TargetFrameMs);
                 }
 
-                // 3. Render frame & HUD
-                currentViewRadius = PlayerViewRadius + player.Attributes.FovRadiusBonus;
-                visibleTiles = gameMap.ComputeFieldOfView(player.PositionX, player.PositionY, currentViewRadius);
-                renderer.RenderMapBuffered(gameMap, player, facing, visibleTiles, showFov);
-
-                if (hudRefreshTimer <= 0)
+                if (!returnToMainMenu)
                 {
-                    hudRefreshTimer = 0.10;
-                    renderer.DrawSideHud(
-                        gameMap,
-                        player,
-                        facing,
-                        visibleTiles,
-                        playerAttackTimer,
-                        PlayerAttackCooldown,
-                        showFov,
-                        currentFps,
-                        lastFrameMs,
-                        sessionElapsedSeconds,
-                        killCount);
-                    renderer.DrawCombatLog(messageLog);
+                    keepPlaying = GameRenderer.ShowGameOverScreen();
                 }
-
-                Thread.Sleep(TargetFrameMs);
             }
-
-            keepPlaying = GameRenderer.ShowGameOverScreen();
         }
     }
 }

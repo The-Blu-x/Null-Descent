@@ -23,26 +23,27 @@ public static class CharacterMenu
         {
             ClearRightPanel();
             var attr = player.Attributes;
+            string[] statNames = Loc.StatNames;
 
             Console.SetCursorPosition(menuX, 0);
             Console.ForegroundColor = ConsoleColor.Cyan;
-            Console.Write($"CECHY POSTACI [LVL {player.Level}]".PadRight(36));
+            Console.Write(Loc.CharHeader(player.Level).PadRight(36));
             Console.ForegroundColor = player.UnspentStatPoints > 0 ? ConsoleColor.Yellow : ConsoleColor.DarkGray;
-            Console.Write($"PUNKTY DO ROZDANIA: {player.UnspentStatPoints}".PadRight(menuWidth - 36));
+            Console.Write(Loc.CharUnspent(player.UnspentStatPoints).PadRight(menuWidth - 36));
 
-            (string Name, int Value, string Effect)[] rows =
+            int[] values =
             [
-                ("Żywotność    (VIT)", attr.Vitality,     $"Max HP: {player.MaxHealth} (+4/pkt)"),
-                ("Inteligencja (INT)", attr.Intelligence, $"FOV: +{attr.FovRadiusBonus} kratki"),
-                ("Wytrzymałość (END)", attr.Endurance,    $"Pancerz: {player.TotalArmor}% (+1%/2pkt)"),
-                ("Siła         (STR)", attr.Strength,     $"Atak Fiz.: {player.TotalAttackPower:F1} (+0.5/pkt)"),
-                ("Zręczność    (DEX)", attr.Dexterity,    $"Zwinność: {player.TotalAgility} (Unik/CD)"),
-                ("Magia        (MAG)", attr.Magic,        $"Atak Mag.: {player.TotalMagicPower:F1} (+1.0/pkt)"),
-                ("Wiara        (FTH)", attr.Faith,        $"Odp. Mag.: {player.TotalMagicResist:F0}% | Lecz. x{attr.HealingMultiplier:F2}"),
-                ("Szczęście    (LCK)", attr.Luck,         $"Krytyk (1k6): {player.TotalCritChance * 100:F0}%")
+                attr.Vitality,
+                attr.Intelligence,
+                attr.Endurance,
+                attr.Strength,
+                attr.Dexterity,
+                attr.Magic,
+                attr.Faith,
+                attr.Luck
             ];
 
-            for (int i = 0; i < rows.Length; i++)
+            for (int i = 0; i < statNames.Length; i++)
             {
                 Console.SetCursorPosition(menuX, i + 2);
                 bool isSel = i == selectedIndex;
@@ -58,8 +59,9 @@ public static class CharacterMenu
                     Console.ForegroundColor = ConsoleColor.Gray;
                 }
 
-                string preview = player.UnspentStatPoints > 0 ? $"{rows[i].Value,2} -> {rows[i].Value + 1,2}" : $"{rows[i].Value,2}";
-                string line = $" {rows[i].Name}  {preview,-10} | {rows[i].Effect}";
+                string preview = player.UnspentStatPoints > 0 ? $"{values[i],2} -> {values[i] + 1,2}" : $"{values[i],2}";
+                string effect = Loc.StatEffect(i, player);
+                string line = $" {statNames[i]}  {preview,-10} | {effect}";
                 if (line.Length > menuWidth) line = line[..menuWidth];
                 Console.Write(line.PadRight(menuWidth));
             }
@@ -67,16 +69,22 @@ public static class CharacterMenu
             Console.ResetColor();
             Console.SetCursorPosition(menuX, 11);
             Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.Write($"XP: {player.CurrentXp}/{player.XpToNextLevel} | [W/S] Wybierz | [ENTER] +1 pkt | [C/ESC] Wróć".PadRight(menuWidth));
+            string footer = Loc.CharFooter(player.CurrentXp, player.XpToNextLevel);
+            if (footer.Length > menuWidth) footer = footer[..menuWidth];
+            Console.Write(footer.PadRight(menuWidth));
 
             var key = Console.ReadKey(true).Key;
             if (key == ConsoleKey.UpArrow || key == ConsoleKey.W)
             {
-                selectedIndex = (selectedIndex - 1 + rows.Length) % rows.Length;
+                selectedIndex = (selectedIndex - 1 + statNames.Length) % statNames.Length;
             }
             else if (key == ConsoleKey.DownArrow || key == ConsoleKey.S)
             {
-                selectedIndex = (selectedIndex + 1) % rows.Length;
+                selectedIndex = (selectedIndex + 1) % statNames.Length;
+            }
+            else if (key == ConsoleKey.L)
+            {
+                Loc.Toggle();
             }
             else if ((key == ConsoleKey.Enter || key == ConsoleKey.RightArrow || key == ConsoleKey.D) && player.UnspentStatPoints > 0)
             {

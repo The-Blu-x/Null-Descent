@@ -56,7 +56,28 @@ public static class WorldActions
             if (attempts < 100)
             {
                 gameMap.PlaceEntity(
-                    new Entity(t.Id, t.Name, t.Symbol, t.DefaultHealth, t.CurrentHealth, t.BaseDMG, null, spawnX, spawnY, t.IsWalkable, t.Behavior, t.CanMove, t.BaseArmor, t.BaseMagicResist, t.BaseAgility, t.Level, t.ChallengeTier, t.XpReward, t.MinFloor, t.MaxFloor),
+                    new Entity(
+                        t.Id,
+                        t.Name,
+                        t.Symbol,
+                        t.DefaultHealth,
+                        t.CurrentHealth,
+                        t.BaseDMG,
+                        null,
+                        spawnX,
+                        spawnY,
+                        t.IsWalkable,
+                        t.Behavior,
+                        t.CanMove,
+                        t.BaseArmor,
+                        t.BaseMagicResist,
+                        t.BaseAgility,
+                        t.Level,
+                        t.ChallengeTier,
+                        t.XpReward,
+                        t.MinFloor,
+                        t.MaxFloor,
+                        t.NameEn),
                     spawnX,
                     spawnY);
             }
@@ -92,13 +113,13 @@ public static class WorldActions
         if (nameLower.Contains("open") && nameLower.Contains("door"))
         {
             if (gameMap.GetEntityAt(x, y) != null)
-                return "Nie mozesz zamknac drzwi, ktos w nich stoi!";
+                return Loc.DoorBlocked;
 
             tile.Name = "Closed Door";
             tile.Symbol = '+';
             tile.IsWalkable = false;
             tile.BlocksVision = true;
-            return "Drzwi zostaly zamkniete.";
+            return Loc.DoorClosed;
         }
         else if (nameLower.Contains("closed") && nameLower.Contains("door"))
         {
@@ -106,7 +127,7 @@ public static class WorldActions
             tile.Symbol = '-';
             tile.IsWalkable = true;
             tile.BlocksVision = false;
-            return "Drzwi zostaly otwarte.";
+            return Loc.DoorOpened;
         }
 
         return string.Empty;

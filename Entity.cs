@@ -56,10 +56,13 @@ public class Entity(
     int challengeTier = 1,
     long xpReward = 0,
     int minFloor = 1,
-    int maxFloor = 1)
+    int maxFloor = 100,
+    string nameEn = "")
 {
     public int Id { get; set; } = id;
     public string Name { get; set; } = name;
+    public string NameEn { get; set; } = string.IsNullOrWhiteSpace(nameEn) ? name : nameEn;
+    public string DisplayName => Loc.IsEnglish ? NameEn : Name;
     public char Symbol { get; set; } = symbol;
 
     // 8 core RPG attributes (default 10 = neutral baseline)
@@ -148,15 +151,7 @@ public class Entity(
 
     public double TotalCritChance => Math.Clamp((1.0 / 6.0) + Attributes.CritChanceBonus, 0.05, 0.65);
 
-    public string TierLabel => ChallengeTier switch
-    {
-        1 => "T1·Słaby",
-        2 => "T2·Zwykły",
-        3 => "T3·Równy",
-        4 => "T4·Elita",
-        5 => "T5·Boss",
-        _ => $"T{ChallengeTier}"
-    };
+    public string TierLabel => Loc.TierLabel(ChallengeTier);
 
     public double CalculateHitChance(Entity target)
     {
@@ -227,7 +222,7 @@ public class Entity(
         if (attackType != AttackType.AreaOfEffect && rnd.NextDouble() > CalculateHitChance(target))
         {
             return new CombatLog(
-                AttackerName: Name,
+                AttackerName: DisplayName,
                 DefenderName: target.Name,
                 Type: attackType,
                 DmgType: damageType,
@@ -358,10 +353,10 @@ public class Entity(
 
                         var log = DealDamage(player, AttackType.Melee, rnd, DamageType.Physical);
                         if (log.IsDodged)
-                            return $"{Name} atakuje, ale robisz UNIK!";
+                            return Loc.LogPlayerDodged(DisplayName);
 
-                        string critText = log.IsCritical ? " [KRYTYK!]" : "";
-                        return $"{Name} [Lv.{Level}] zadaje Ci {log.FinalDamage} obr.{critText} (k6:{log.DiceRoll})";
+                        string critText = log.IsCritical ? Loc.LogCritTag : "";
+                        return Loc.LogEnemyHit(DisplayName, Level, log.FinalDamage, critText, log.DiceRoll);
                     }
                     return null;
                 }

@@ -116,15 +116,15 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         string timeFormatted = TimeSpan.FromSeconds(elapsedSeconds).ToString(@"mm\:ss");
         int aliveEnemies = gameMap.Entities.Count(e => e.IsAlive && e.Behavior == EntityBehavior.Hostile);
 
-        // Line 0: Title and real-time telemetry
+        // Line 0: Title, language indicator, and real-time telemetry
         Console.SetCursorPosition(hudX, 0);
         Console.ForegroundColor = ConsoleColor.White;
         Console.Write("NULL DESCENT ");
         Console.ForegroundColor = ConsoleColor.DarkGray;
-        Console.Write("[v0.4]  ");
+        Console.Write($"[{Loc.Code}] ");
         Console.ForegroundColor = fps >= 50 ? ConsoleColor.Green : (fps >= 30 ? ConsoleColor.Yellow : ConsoleColor.Red);
         string telemetry = $"FPS:{fps:F0} ({frameMs:F0}ms) | {timeFormatted} | KILLS:{killCount} | FOES:{aliveEnemies}";
-        Console.Write(telemetry.PadRight(hudWidth - 21));
+        Console.Write(telemetry.PadRight(hudWidth - 18));
 
         // Line 1: Health bar (HP)
         Console.SetCursorPosition(hudX, 1);
@@ -154,26 +154,21 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         Console.Write("XP: ");
         Console.ForegroundColor = ConsoleColor.Cyan;
         Console.Write(BuildBar(player.CurrentXp, player.XpToNextLevel, 10));
-        Console.ForegroundColor = ConsoleColor.White;
-        string ptsBadge = player.UnspentStatPoints > 0 ? $" [+{player.UnspentStatPoints} PKT -> C]" : "";
+        string ptsBadge = player.UnspentStatPoints > 0 ? Loc.HudPointsBadge(player.UnspentStatPoints) : "";
         string xpLabel = $" {player.CurrentXp}/{player.XpToNextLevel} [LVL {player.Level}]{ptsBadge}";
         if (xpLabel.Length > hudWidth - 14) xpLabel = xpLabel[..(hudWidth - 14)];
         Console.ForegroundColor = player.UnspentStatPoints > 0 ? ConsoleColor.Yellow : ConsoleColor.White;
         Console.Write(xpLabel.PadRight(hudWidth - 14));
 
-        // Line 4: FOV status, mode, and player coordinates
+        // Line 4: FOV status, player coordinates, and shortcuts
         Console.SetCursorPosition(hudX, 4);
         Console.ForegroundColor = ConsoleColor.Gray;
         Console.Write("FOV: ");
         Console.ForegroundColor = showFov ? ConsoleColor.Green : ConsoleColor.DarkGray;
         Console.Write(showFov ? "ACTIVE" : "HIDDEN");
-        Console.ForegroundColor = ConsoleColor.DarkGray;
-        Console.Write(" · ");
-        Console.ForegroundColor = ConsoleColor.Cyan;
-        Console.Write("REAL-TIME");
         Console.ForegroundColor = ConsoleColor.Gray;
-        string posInfo = $" · POS:({player.PositionX},{player.PositionY}) [{facing}] · [C] Cechy";
-        Console.Write(posInfo.PadRight(hudWidth - 23));
+        string posInfo = $" · POS:({player.PositionX},{player.PositionY}) [{facing}] · {Loc.HudSkillsHint}";
+        Console.Write(posInfo.PadRight(hudWidth - 11));
 
         // Line 5: Player combat stats summary
         Console.SetCursorPosition(hudX, 5);
@@ -199,14 +194,14 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
                     EntityBehavior.PassiveAggressive => ConsoleColor.Magenta,
                     _ => ConsoleColor.Red
                 };
-                string line = $"> {e.Name} ({e.Symbol}) [Lv.{e.Level} {e.TierLabel}] | HP {e.CurrentHealth}/{e.MaxHealth} | ARM:{e.TotalArmor}%";
+                string line = Loc.HudDetected(e.DisplayName, e.Symbol, e.Level, e.TierLabel, e.CurrentHealth, e.MaxHealth, e.TotalArmor);
                 if (line.Length > hudWidth) line = line[..hudWidth];
                 Console.Write(line.PadRight(hudWidth));
             }
             else if (i == 0 && visibleEntities.Count == 0)
             {
                 Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.Write("> Brak istot w polu widzenia...".PadRight(hudWidth));
+                Console.Write(Loc.HudNoEntities.PadRight(hudWidth));
             }
             else
             {
@@ -242,9 +237,9 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         Console.WriteLine("                GAME OVER                 ");
         Console.WriteLine("==========================================");
         Console.ResetColor();
-        Console.WriteLine("\nTwoje HP spadlo do 0. Zginales w Sektorze Null.");
-        Console.WriteLine("\n[R] / [ENTER] - Zacznij od nowa");
-        Console.WriteLine("[ESC]         - Wyjdz z gry");
+        Console.WriteLine($"\n{Loc.GameOverSubtitle}");
+        Console.WriteLine($"\n{Loc.GameOverRestart}");
+        Console.WriteLine(Loc.GameOverQuit);
 
         while (true)
         {
