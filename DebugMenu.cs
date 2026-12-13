@@ -16,18 +16,19 @@ public static class DebugMenu
         Random rnd)
     {
         int menuX = mapWidth + 3;
-        int menuWidth = 56;
+        int menuWidth = 66;
         Console.CursorVisible = false;
 
         void ClearRightPanel()
         {
+            Console.ResetColor();
             for (int y = 0; y < 25; y++)
             {
                 Console.SetCursorPosition(menuX, y);
                 Console.Write(new string(' ', menuWidth));
             }
         }
-
+        
         int RunMenu(string title, string[] options)
         {
             int selectedIndex = 0;

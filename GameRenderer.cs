@@ -89,12 +89,22 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         _prevBuffer = currentBuffer;
     }
 
+    private static string BuildBar(double current, double max, int width = 10)
+    {
+        if (max <= 0) return new string('░', width);
+        double ratio = Math.Clamp(current / max, 0.0, 1.0);
+        int filled = (int)Math.Round(ratio * width);
+        return new string('█', filled) + new string('░', width - filled);
+    }
+
     public void DrawSideHud(
         Map gameMap,
         Entity player,
         char facing,
         HashSet<(int X, int Y)> visibleTiles,
         double attackCooldownRemaining,
+        double maxAttackCooldown,
+        bool showFov,
         double fps,
         double frameMs,
         double elapsedSeconds,
@@ -103,35 +113,67 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         int hudX = mapWidth + 3;
         int hudWidth = 64;
 
-        // 1. Real-time performance & session telemetry header
         string timeFormatted = TimeSpan.FromSeconds(elapsedSeconds).ToString(@"mm\:ss");
         int aliveEnemies = gameMap.Entities.Count(e => e.IsAlive && e.Behavior == EntityBehavior.Hostile);
 
+        // Linia 0: Tytuł + telemetria
         Console.SetCursorPosition(hudX, 0);
+        Console.ForegroundColor = ConsoleColor.White;
+        Console.Write("NULL DESCENT ");
+        Console.ForegroundColor = ConsoleColor.DarkGray;
+        Console.Write("[v0.4]  ");
         Console.ForegroundColor = fps >= 50 ? ConsoleColor.Green : (fps >= 30 ? ConsoleColor.Yellow : ConsoleColor.Red);
-        Console.Write($"FPS: {fps:F0} ({frameMs:F1}ms) | CZAS: {timeFormatted} | KILLS: {killCount} | WROGOWIE: {aliveEnemies}".PadRight(hudWidth));
+        string telemetry = $"FPS:{fps:F0} ({frameMs:F0}ms) | {timeFormatted} | KILLS:{killCount} | FOES:{aliveEnemies}";
+        Console.Write(telemetry.PadRight(hudWidth - 21));
 
-        // 2. Player health, position, facing & attack readiness
-        string atkStatus = attackCooldownRemaining > 0 ? $"CD {attackCooldownRemaining:F1}s" : "GOTOWY";
+        // Linia 1: Pasek HP
+        Console.SetCursorPosition(hudX, 1);
+        Console.ForegroundColor = ConsoleColor.Gray;
+        Console.Write("HP: ");
+        double hpRatio = player.MaxHealth > 0 ? (double)player.CurrentHealth / player.MaxHealth : 0;
+        Console.ForegroundColor = hpRatio > 0.6 ? ConsoleColor.Red : (hpRatio > 0.3 ? ConsoleColor.DarkYellow : ConsoleColor.DarkRed);
+        Console.Write(BuildBar(player.CurrentHealth, player.MaxHealth, 10));
+        Console.ForegroundColor = ConsoleColor.White;
+        Console.Write($" {player.CurrentHealth}/{player.MaxHealth}".PadRight(hudWidth - 14));
+
+        // Linia 2: Pasek gotowości ataku (AT / Cooldown)
         Console.SetCursorPosition(hudX, 2);
-        Console.ForegroundColor = ConsoleColor.Cyan;
-        Console.Write($"GRACZ: HP {player.CurrentHealth}/{player.MaxHealth} | POS: ({player.PositionX},{player.PositionY}) [{facing}] | ATAK: {atkStatus}".PadRight(hudWidth));
+        Console.ForegroundColor = ConsoleColor.Gray;
+        Console.Write("AT: ");
+        double readyValue = Math.Max(0.0, maxAttackCooldown - attackCooldownRemaining);
+        bool isReady = attackCooldownRemaining <= 0.001;
+        Console.ForegroundColor = isReady ? ConsoleColor.Magenta : ConsoleColor.DarkMagenta;
+        Console.Write(BuildBar(readyValue, maxAttackCooldown, 10));
+        Console.ForegroundColor = isReady ? ConsoleColor.Green : ConsoleColor.Yellow;
+        string atkLabel = isReady ? " READY" : $" CD {attackCooldownRemaining:F1}s";
+        Console.Write(atkLabel.PadRight(hudWidth - 14));
 
-        // 3. Player combat stats
+        // Linia 3: Status FOV, trybu i pozycji
         Console.SetCursorPosition(hudX, 3);
         Console.ForegroundColor = ConsoleColor.Gray;
-        Console.Write($"ATK: {player.TotalAttackPower} | ARM: {player.TotalArmor}% | MR: {player.TotalMagicResist}% | AGI: {player.TotalAgility}".PadRight(hudWidth));
+        Console.Write("FOV: ");
+        Console.ForegroundColor = showFov ? ConsoleColor.Green : ConsoleColor.DarkGray;
+        Console.Write(showFov ? "ACTIVE" : "HIDDEN");
+        Console.ForegroundColor = ConsoleColor.DarkGray;
+        Console.Write(" · ");
+        Console.ForegroundColor = ConsoleColor.Cyan;
+        Console.Write("REAL-TIME");
+        Console.ForegroundColor = ConsoleColor.Gray;
+        string posInfo = $" · POS:({player.PositionX},{player.PositionY}) [{facing}]";
+        Console.Write(posInfo.PadRight(hudWidth - 23));
 
-        // 4. Entities in Field of View
-        Console.SetCursorPosition(hudX, 5);
-        Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.Write("W POLU WIDZENIA:".PadRight(hudWidth));
+        // Linia 4: Statystyki bojowe gracza
+        Console.SetCursorPosition(hudX, 4);
+        Console.ForegroundColor = ConsoleColor.DarkGray;
+        string statsLine = $"ATK:{player.TotalAttackPower} | ARM:{player.TotalArmor}% | MR:{player.TotalMagicResist:F0}% | AGI:{player.TotalAgility}";
+        Console.Write(statsLine.PadRight(hudWidth));
 
+        // Linie 6..10: W polu widzenia w stylu mikro-terminala
         var visibleEntities = gameMap.Entities
             .Where(e => e.IsAlive && visibleTiles.Contains((e.PositionX, e.PositionY)))
             .ToList();
 
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < 5; i++)
         {
             Console.SetCursorPosition(hudX, 6 + i);
             if (i < visibleEntities.Count)
@@ -144,14 +186,14 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
                     EntityBehavior.PassiveAggressive => ConsoleColor.Magenta,
                     _ => ConsoleColor.Red
                 };
-                string cdInfo = e.AttackTimer > 0 ? $"CD:{e.AttackTimer:F1}s" : "RDY";
-                string line = $"[{e.Symbol}] {e.Name}: HP {e.CurrentHealth}/{e.MaxHealth} | ARM:{e.TotalArmor}% AGI:{e.TotalAgility} ({cdInfo})";
+                string line = $"> Wykryto: {e.Name} ({e.Symbol}) | HP {e.CurrentHealth}/{e.MaxHealth} | ARM:{e.TotalArmor}% AGI:{e.TotalAgility}";
+                if (line.Length > hudWidth) line = line[..hudWidth];
                 Console.Write(line.PadRight(hudWidth));
             }
             else if (i == 0 && visibleEntities.Count == 0)
             {
                 Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.Write("(brak istot w zasiegu wzroku)".PadRight(hudWidth));
+                Console.Write("> Brak istot w polu widzenia...".PadRight(hudWidth));
             }
             else
             {
@@ -170,9 +212,11 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         for (int i = 0; i < 3; i++)
         {
             Console.SetCursorPosition(0, startY + i);
-            Console.ForegroundColor = i == lines.Length - 1 ? ConsoleColor.White : ConsoleColor.DarkGray;
-            string text = i < lines.Length ? lines[i] : string.Empty;
-            Console.Write(text.PadRight(75));
+            bool isLatest = i == lines.Length - 1;
+            Console.ForegroundColor = isLatest ? ConsoleColor.White : ConsoleColor.DarkGray;
+            string text = i < lines.Length ? $"> {lines[i]}" : string.Empty;
+            if (text.Length > 86) text = text[..86];
+            Console.Write(text.PadRight(86));
         }
         Console.ResetColor();
     }

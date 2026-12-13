@@ -207,7 +207,18 @@ internal static class Program
                 if (hudRefreshTimer <= 0)
                 {
                     hudRefreshTimer = 0.10;
-                    renderer.DrawSideHud(gameMap, player, facing, visibleTiles, playerAttackTimer, currentFps, lastFrameMs, sessionElapsedSeconds, killCount);
+                    renderer.DrawSideHud(
+                        gameMap,
+                        player,
+                        facing,
+                        visibleTiles,
+                        playerAttackTimer,
+                        PlayerAttackCooldown,
+                        showFov,
+                        currentFps,
+                        lastFrameMs,
+                        sessionElapsedSeconds,
+                        killCount);
                     renderer.DrawCombatLog(messageLog);
                 }
 
