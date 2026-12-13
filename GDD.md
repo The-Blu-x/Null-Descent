@@ -99,24 +99,24 @@ Postać posiada sloty na broń (`InvWeapon`) oraz pancerz (`InvHead`, `InvTorso`
 
 ### 7. Zakres i Kamienie Milowe (Roadmap)
 
-* [x] **M01 — Gra rozgrzewkowa:** Pierwszy prototyp poruszania się po siatce terminalowej, kolizji ze ścianami oraz przejście z walki przez wejście na dedykowaną interakcję klawiszem `E`[cite: 14, 23].
-* [x] **M02 — Koncepcja i GDD:** Utworzenie repozytorium projektu, analiza cech roguelike oraz rozpoczęcie prac nad dokumentem projektowym (`GDD.md`)[cite: 24].
+* [x] **M01 — Gra rozgrzewkowa:** Pierwszy prototyp poruszania się po siatce terminalowej, kolizji ze ścianami oraz przejście z walki przez wejście na dedykowaną interakcję klawiszem `E`.
+* [x] **M02 — Koncepcja i GDD:** Utworzenie repozytorium projektu, analiza cech roguelike oraz rozpoczęcie prac nad dokumentem projektowym (`GDD.md`).
 * [x] **M03 — Klasa `Map` i narzędzia edycji:**
-    * Sprawdzanie możliwości umieszczenia oraz dodawanie/usuwanie istot i przedmiotów na planszy[cite: 19, 25].
+    * Sprawdzanie możliwości umieszczenia oraz dodawanie/usuwanie istot i przedmiotów na planszy.
     * Generowanie tekstowego raportu stanu mapy (`GenerateReport`)[cite: 19, 25].
-    * Konstruowanie mapy z pliku tekstowego oraz budowa pustej/szablonowej planszy z manipulacją kafelkami (`WorldActions`)[cite: 11, 19, 25].
-    * Wbudowany tryb testowy/edytor (`DebugMenu` pod `=`) oraz pole widzenia FOV (`CastRay`)[cite: 9, 19, 25].
+    * Konstruowanie mapy z pliku tekstowego oraz budowa pustej/szablonowej planszy z manipulacją kafelkami (`WorldActions`).
+    * Wbudowany tryb testowy/edytor (`DebugMenu` pod `=`) oraz pole widzenia FOV (`CastRay`).
 * [x] **M04 — System walki i symulacje:**
-    * Formalny opis cech bojowych (`HP`, `DMG`, `Armor`, `MagicResist`, `Agility`) i losowości (`1k6`) w `GDD.md`[cite: 14, 26].
-    * Rozbudowa klasy `Entity` (leczenie, ranienie, test żywotności, rozstrzyganie ataków wręcz, dystansowych i obszarowych)[cite: 13, 26].
-    * Testy jednostkowe, raporty pojedynczych pojedynków tura po turze oraz masowa symulacja $N$ walk w `CombatTester`[cite: 15, 26].
-    * Przebudowa rozgrywki na pętlę czasu rzeczywistego (`~60 FPS`) z HUD-em w stylu mikro-terminala[cite: 8, 21].
+    * Formalny opis cech bojowych (`HP`, `DMG`, `Armor`, `MagicResist`, `Agility`) i losowości (`1k6`) w `GDD.md`.
+    * Rozbudowa klasy `Entity` (leczenie, ranienie, test żywotności, rozstrzyganie ataków wręcz, dystansowych i obszarowych).
+    * Testy jednostkowe, raporty pojedynczych pojedynków tura po turze oraz masowa symulacja $N$ walk w `CombatTester`.
+    * Przebudowa rozgrywki na pętlę czasu rzeczywistego (`~60 FPS`) z HUD-em w stylu mikro-terminala.
 * [ ] **M05 — Biblioteka potworów (5 poziomów wyzwań):**
-    * Stworzenie minimum 5 poziomów wyzwań (Tier 1–5) w `entities.csv` wraz z opisami w `GDD.md`[cite: 22]:
-        1. **Tier 1 (Słaby):** Nie stanowi zagrożenia solo dla początkującego bohatera, ale groźny w grupie[cite: 22].
-        2. **Tier 2 (Umiarkowany):** Solo zazwyczaj przegrywa z początkującym graczem, lecz zadaje odczuwalne obrażenia[cite: 22].
-        3. **Tier 3 (Równorzędny):** Szanse przeżycia w walce 1 na 1 z początkującym graczem na poziomie ~50%[cite: 22].
-        4. **Tier 4 (Elitarny / Groźny):** Ogromne zagrożenie dla początkującego bohatera, do pokonania tylko przy dużym szczęściu i taktyce[cite: 22].
-        5. **Tier 5 (Boss / Zabójczy):** Niemożliwy do pokonania na starcie, wymaga rozwoju postaci i ekwipunku[cite: 22].
-    * Uwidocznienie poziomów wyzwań w raportach i symulatorze walk (`CombatTester` / `DebugMenu`)[cite: 22].
+    * Stworzenie minimum 5 poziomów wyzwań (Tier 1–5) w `entities.csv` wraz z opisami w `GDD.md`:
+        1. **Tier 1 (Słaby):** Nie stanowi zagrożenia solo dla początkującego bohatera, ale groźny w grupie.
+        2. **Tier 2 (Umiarkowany):** Solo zazwyczaj przegrywa z początkującym graczem, lecz zadaje odczuwalne obrażenia.
+        3. **Tier 3 (Równorzędny):** Szanse przeżycia w walce 1 na 1 z początkującym graczem na poziomie ~50%.
+        4. **Tier 4 (Elitarny / Groźny):** Ogromne zagrożenie dla początkującego bohatera, do pokonania tylko przy dużym szczęściu i taktyce.
+        5. **Tier 5 (Boss / Zabójczy):** Niemożliwy do pokonania na starcie, wymaga rozwoju postaci i ekwipunku.
+    * Uwidocznienie poziomów wyzwań w raportach i symulatorze walk (`CombatTester` / `DebugMenu`).
 * [ ] **M06 — Proceduralny generator lochów i pełna pętla gry:** Generowanie wielopokojowych pięter, system zbierania ekwipunku z planszy oraz warunek zwycięstwa po pokonaniu Bossa.
