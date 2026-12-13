@@ -1,66 +1,66 @@
 # Null-Descent
-> Terminalowy roguelike czasu rzeczywistego pisany od zera w C# (.NET 10) bez zewnętrznych bibliotek.
+> A zero-dependency, real-time terminal roguelike written from scratch in C# (.NET 10).
 
 ![Status: Pre-Alpha / WIP](https://img.shields.io/badge/Status-Pre--Alpha-purple)
 ![Language: C#](https://img.shields.io/badge/Language-C%23_.NET_10-blue)
 ![Dependencies: Zero](https://img.shields.io/badge/Dependencies-Zero-green)
 
-## O projekcie
-**Null-Descent** to mroczny roguelike działający bezpośrednio w konsoli/terminalu, rozwijany bez zewnętrznych silników graficznych ani bibliotek firm trzecich. Łączy klasyczną estetykę ASCII z pętlą rozgrywki czasu rzeczywistego (~60 FPS), systemem pola widzenia (FOV), symulacją statystyk bojowych oraz rozbudowanym narzędziem deweloperskim wbudowanym bezpośrednio w grę.
+## About the Project
+**Null-Descent** is a dark fantasy roguelike running directly in a console/terminal, built entirely in pure C# without any third-party game engines or external libraries. It combines classic ASCII aesthetics with a real-time game loop (~60 FPS), line-of-sight mechanics (FOV), deep combat math, and an integrated in-game developer & simulation suite.
 
 ---
 
-## Najważniejsze cechy
-* **Silnik czasu rzeczywistego (~60 FPS):** Niezależne timery ruchu i ataku (`deltaTime`), skalowane dynamicznie przez współczynnik zwinności (`Agility`) każdej istoty.
-* **Podwójnie buforowany renderer ASCII (`GameRenderer`):** Odświeżanie wyłącznie zmienionych komórek ekranu (brak migotania konsoli), obsługa kolorów ANSI, boczny HUD z telemetrią (FPS, czas sesji, licznik zabójstw, status istot w polu widzenia) oraz log walki.
-* **System pola widzenia (FOV):** Rzucanie promieni (algorytm Bresenhama) z obsługą przeszkód blokujących wzrok (ściany, zamknięte drzwi).
-* **Zaawansowana mechanika walki:** Rzuty kością `1k6` (pech `×0.75`, standard `×1.0`, krytyk `×1.5`), szansa trafienia/uniku zależna od różnicy zwinności, procentowa redukcja pancerza fizycznego oraz odporność na magię (bazowe 20% pancerza + bonusy runiczne).
-* **4 tryby zachowania AI:** `Friendly` (NPC), `Neutral` (zwierzęta), `PassiveAggressive` (neutralne do momentu sprowokowania) oraz `Hostile` (pościg za graczem i walka w zwarciu).
-* **Dane napędzane plikami CSV (`DataLoader`):** Szablony istot (`entities.csv`), przedmiotów (`items.csv`) oraz kafelków mapy (`tiles.csv`) ładowane z zewnętrznych arkuszy.
-* **Wbudowane `DebugMenu` (`=`):** Edytor mapy na żywo (stawianie/usuwanie istot, przedmiotów i ścian za pomocą kursora celowania), raporty stanu mapy oraz symulator pojedynków (pojedynczych i masowych po N walk).
+## Key Features
+* **Real-Time Engine (~60 FPS):** Frame-independent movement and attack timers (`deltaTime`), dynamically scaled by each entity's `Agility` stat.
+* **Double-Buffered ASCII Renderer (`GameRenderer`):** Cell-diff rendering (zero console flicker), ANSI facing highlight, micro-terminal side HUD with ASCII progress bars, live telemetry (FPS, session timer, kill counter, entities in FOV), and combat log.
+* **Field of View (FOV):** Bresenham raycasting line-of-sight (`CastRay`) blocked by walls (`#`) and closed doors (`+`).
+* **Tactical Combat System:** `1d6` damage rolls (fumble `×0.75`, normal `×1.0`, critical `×1.5`), agility-based hit/dodge checks, percentage physical armor reduction, and magic resistance (base 20% of armor + runic bonuses).
+* **4 AI Behavior Modes:** `Friendly` (NPCs), `Neutral` (passive creatures), `PassiveAggressive` (neutral until provoked), and `Hostile` (player detection, pursuit, and melee combat).
+* **CSV Data-Driven Templates (`DataLoader`):** Entities (`entities.csv`), items (`items.csv`), and map tiles (`tiles.csv`) loaded dynamically from external files.
+* **Built-in `DebugMenu` (`=`):** Live map editor (place/delete entities, items, and tiles via targeting cursor), map state reports, and a statistical combat simulator (single duels and N-battle batch runs).
 
 ---
 
-## Sterowanie
+## Controls
 
-| Klawisz | Akcja |
+| Key | Action |
 | :--- | :--- |
-| `W` `A` `S` `D` | Ruch postaci oraz wejście w pole wroga (atak w zwarciu) |
-| `Strzałki` | Obrót postaci / zmiana kierunku interakcji bez ruszania się z pola |
-| `E` | Interakcja z otoczeniem przed postacią (otwieranie/zamykanie drzwi) |
-| `H` | Szybkie leczenie postaci (`+15 HP`) |
-| `P` | Włączenie / wyłączenie wizualizacji pola widzenia (FOV) |
-| `=` | Otwarcie pauzowanego menu deweloperskiego (`DebugMenu`) |
-| `ESC` | Wyjście z gry / anulowanie w menu |
+| `W` `A` `S` `D` | Move character or bump into a hostile entity to perform a melee attack |
+| `Arrow Keys` | Rotate facing direction (`N`/`S`/`W`/`E`) without moving |
+| `E` | Interact with the tile in front of the player (open/close doors) |
+| `H` | Quick heal (`+15 HP`) |
+| `P` | Toggle Field of View (FOV) overlay on/off |
+| `=` | Open paused Developer & Simulation Menu (`DebugMenu`) |
+| `ESC` | Exit game / cancel menu action |
 
 ---
 
-## Status projektu i roadmapa
+## Project Status & Roadmap
 
-### Co już działa:
+### Completed:
 <!-- WEB:DONE_START -->
-- Silnik rozgrywki czasu rzeczywistego (~60 FPS) z timerami ruchu i ataku skalowanymi zwinnością
-- Podwójnie buforowany renderer ASCII z telemetrią FPS, HUD-em istot w zasięgu wzroku i logiem walki
-- Pole widzenia (FOV) oparte na rzucaniu promieni z blokowaniem linii wzroku przez ściany i drzwi
-- Pełny system walki (rzuty 1k6, uniki ze zwinności, pancerz procentowy, odporność na magię, ataki wręcz/dystansowe/obszarowe)
-- Cztery tryby zachowań AI (Friendly, Neutral, PassiveAggressive, Hostile)
-- Ładowanie szablonów istot, przedmiotów i kafelków z plików CSV
-- Wbudowane DebugMenu (=) z trybem celowania na mapie oraz symulatorem tysięcy walk do balansu
+- Real-time game loop (~60 FPS) with agility-scaled movement and attack cooldowns
+- Double-buffered ASCII renderer with micro-terminal HUD bars, FOV entity scanner, and combat log
+- Raycast Field of View (FOV) with vision-blocking walls and doors
+- Complete combat system (1d6 rolls, agility dodge, percentage armor, magic resist, melee/ranged/AoE attacks)
+- Four AI behavior modes (Friendly, Neutral, PassiveAggressive, Hostile)
+- CSV data loader for entities, items, and map tiles
+- Built-in DebugMenu (=) with live targeting placement and N-battle combat simulator
 <!-- WEB:DONE_END -->
 
-### W trakcie prac (TODO):
+### In Progress (TODO):
 <!-- WEB:TODO_START -->
-- Proceduralny generator lochów (pokoje, korytarze i zejścia na kolejne poziomy)
-- Pełny system ekwipunku (podnoszenie przedmiotów z ziemi i zakładanie ich do slotów postaci)
-- Rozbudowa przedmiotów użytkowych i magicznych o unikalne efekty
-- Kompletna pętla rozgrywki wraz z warunkiem zwycięstwa i walką z bossem
+- Monster library across 5 challenge tiers (weak fodder to lethal boss) balanced via combat simulator (M05)
+- Procedural dungeon generator (rooms, corridors, doors, and descending floors)
+- Full inventory & equipment management (picking up and equipping items into character slots)
+- Complete gameplay loop with win condition and final boss encounter
 <!-- WEB:TODO_END -->
 
 ---
 
-## Uruchomienie projektu
+## Getting Started
 
-Wymagany zainstalowany **.NET 10.0 SDK**.
+Requires **.NET 10.0 SDK**.
 
 ```bash
 git clone [https://github.com/The-Blu-x/Null-Descent.git](https://github.com/The-Blu-x/Null-Descent.git)
