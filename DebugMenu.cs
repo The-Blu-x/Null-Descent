@@ -28,7 +28,7 @@ public static class DebugMenu
                 Console.Write(new string(' ', menuWidth));
             }
         }
-        
+
         int RunMenu(string title, string[] options)
         {
             int selectedIndex = 0;
@@ -200,7 +200,11 @@ public static class DebugMenu
         {
             if (entityTemplates.Count == 0) return;
             string[] opts = new string[entityTemplates.Count];
-            for (int i = 0; i < entityTemplates.Count; i++) opts[i] = $"{entityTemplates[i].Name} ({entityTemplates[i].Symbol})";
+            for (int i = 0; i < entityTemplates.Count; i++)
+            {
+                var t = entityTemplates[i];
+                opts[i] = $"[Lv.{t.Level} {t.TierLabel}] {t.Name} ({t.Symbol})";
+            }
 
             int selected = RunMenu("SELECT ENTITY", opts);
             if (selected != -1 && RunTargeting(out int tx, out int ty))
@@ -208,7 +212,10 @@ public static class DebugMenu
                 if (gameMap.CanPlaceEntity(tx, ty) && !(tx == player.PositionX && ty == player.PositionY))
                 {
                     var t = entityTemplates[selected];
-                    gameMap.PlaceEntity(new Entity(t.Id, t.Name, t.Symbol, t.DefaultHealth, t.CurrentHealth, t.BaseDMG, null, tx, ty, t.IsWalkable, t.Behavior, t.CanMove, t.BaseArmor, t.BaseMagicResist, t.BaseAgility), tx, ty);
+                    gameMap.PlaceEntity(
+                        new Entity(t.Id, t.Name, t.Symbol, t.DefaultHealth, t.CurrentHealth, t.BaseDMG, null, tx, ty, t.IsWalkable, t.Behavior, t.CanMove, t.BaseArmor, t.BaseMagicResist, t.BaseAgility, t.Level, t.ChallengeTier, t.XpReward, t.MinFloor, t.MaxFloor),
+                        tx,
+                        ty);
                 }
             }
         }
@@ -269,9 +276,9 @@ public static class DebugMenu
         {
             var fighters = new List<Entity> { player };
             fighters.AddRange(entityTemplates);
-            fighters.Add(new Entity(901, "Test: Zwinny Goblin", 'g', 18, 18, 3, null, baseArmor: 5, baseAgility: 16));
-            fighters.Add(new Entity(902, "Test: Powolny Ork", 'O', 35, 35, 6, null, baseArmor: 15, baseAgility: 2));
-            fighters.Add(new Entity(903, "Test: Runiczny Rycerz", 'K', 40, 40, 6, null, baseArmor: 45, baseMagicResist: 15, baseAgility: 7));
+            fighters.Add(new Entity(901, "Test: Zwinny Goblin", 'g', 18, 18, 3, null, baseArmor: 5, baseAgility: 16, level: 2, challengeTier: 2, xpReward: 35));
+            fighters.Add(new Entity(902, "Test: Powolny Ork", 'O', 35, 35, 6, null, baseArmor: 15, baseAgility: 2, level: 3, challengeTier: 3, xpReward: 80));
+            fighters.Add(new Entity(903, "Test: Runiczny Rycerz", 'K', 40, 40, 6, null, baseArmor: 45, baseMagicResist: 15, baseAgility: 7, level: 5, challengeTier: 4, xpReward: 180));
 
             string[] simModes =
             [
@@ -290,7 +297,10 @@ public static class DebugMenu
             }
             else if (mode == 1 || mode == 2)
             {
-                string[] fighterOpts = fighters.Select(f => $"{f.Name} (HP:{f.MaxHealth} ATK:{f.TotalAttackPower} ARM:{f.TotalArmor}% AGI:{f.TotalAgility})").ToArray();
+                string[] fighterOpts = fighters
+                    .Select(f => $"[{f.TierLabel} | Lv.{f.Level}] {f.Name} (HP:{f.MaxHealth} ATK:{f.TotalAttackPower:F1} ARM:{f.TotalArmor}% AGI:{f.TotalAgility})")
+                    .ToArray();
+
                 int idxA = RunMenu("SELECT FIGHTER 1", fighterOpts);
                 if (idxA != -1)
                 {

@@ -18,7 +18,7 @@ public enum AttackType
 public enum DamageType
 {
     Physical,     // Mitigated by 100% of Armor
-    Magic         // Mitigated by 20% of Armor + direct Magic Resist (runes/enchantments)
+    Magic         // Mitigated by 20% of Armor + direct Magic Resist (runes/faith)
 }
 
 public record CombatLog(
@@ -51,23 +51,43 @@ public class Entity(
     bool canMove = true,
     int baseArmor = 0,
     int baseMagicResist = 0,
-    int baseAgility = 10)
+    int baseAgility = 10,
+    int level = 1,
+    int challengeTier = 1,
+    long xpReward = 0,
+    int minFloor = 1,
+    int maxFloor = 1)
 {
     public int Id { get; set; } = id;
     public string Name { get; set; } = name;
     public char Symbol { get; set; } = symbol;
 
-    // Base health doesn't change unless modified later by artifacts or temporary potions
+    // 8 core RPG attributes (default 10 = neutral baseline)
+    public CharacterAttributes Attributes { get; set; } = new();
+
+    // Level, challenge tier (M05), and XP progression
+    public int Level { get; set; } = level;
+    public int ChallengeTier { get; set; } = Math.Clamp(challengeTier, 1, 5);
+    public long CurrentXp { get; set; } = 0;
+    public long XpReward { get; set; } = xpReward;
+    public int MinFloor { get; set; } = minFloor;
+    public int MaxFloor { get; set; } = maxFloor;
+    public int UnspentStatPoints { get; set; } = 0;
+
+    // Open-ended XP curve without a hard level cap
+    public long XpToNextLevel => 50L + 25L * Level * Level;
+
+    // Base health + Vitality bonus + equipped artifacts
     public int DefaultHealth { get; set; } = defaulthealth;
     public int BonusMaxHealth { get; set; } = 0;
-    public int MaxHealth => DefaultHealth + BonusMaxHealth;
+    public int MaxHealth => Math.Max(1, DefaultHealth + Attributes.HealthBonus + BonusMaxHealth);
     public int CurrentHealth { get; set; } = currenthealth;
 
-    // Unarmed base damage + equipped weapon slot
+    // Base damage + Strength/Magic scaling + weapon bonus
     public double BaseDMG { get; set; } = basedmg;
     public Item? InvWeapon { get; set; } = null;
 
-    // Base armor, magic resist, agility + equipped armor pieces
+    // Armor, magic resist, agility + equipped gear
     public int BaseArmor { get; set; } = baseArmor;
     public int BaseMagicResist { get; set; } = baseMagicResist;
     public int BaseAgility { get; set; } = baseAgility;
@@ -87,7 +107,6 @@ public class Entity(
     public double MoveTimer { get; set; } = 0.0;
     public double AttackTimer { get; set; } = 0.0;
 
-    // Higher agility shortens cooldowns (base: 0.55s move, 1.10s attack at 10 AGI)
     public double MoveCooldown => Math.Clamp(0.55 - (TotalAgility - 10) * 0.025, 0.22, 1.10);
     public double AttackCooldown => Math.Clamp(1.10 - (TotalAgility - 10) * 0.035, 0.45, 2.00);
 
@@ -96,38 +115,49 @@ public class Entity(
     public bool IsAlive => CurrentHealth > 0;
     public int GetCurrentHealth() => CurrentHealth;
 
-    public double TotalAttackPower => BaseDMG + (InvWeapon?.DamageBonus ?? 0);
+    public double TotalAttackPower => Math.Max(1.0, BaseDMG + Attributes.PhysicalDamageBonus + (InvWeapon?.DamageBonus ?? 0));
+    public double TotalMagicPower => Math.Max(1.0, BaseDMG + Attributes.MagicDamageBonus + (InvWeapon?.DamageBonus ?? 0));
 
-    // Physical armor capped at 100 (100 = 100% physical damage reduction)
     public int TotalArmor => Math.Clamp(
         BaseArmor
+        + Attributes.ArmorBonus
         + (InvHead?.ArmorBonus ?? 0)
         + (InvTorso?.ArmorBonus ?? 0)
         + (InvLegs?.ArmorBonus ?? 0)
         + (InvFeet?.ArmorBonus ?? 0),
         0, 100);
 
-    // Direct magic resist from runes, enchantments or innate traits
     public int BonusMagicResist => BaseMagicResist
+        + Attributes.MagicResistBonus
         + (InvHead?.MagicResistBonus ?? 0)
         + (InvTorso?.MagicResistBonus ?? 0)
         + (InvLegs?.MagicResistBonus ?? 0)
         + (InvFeet?.MagicResistBonus ?? 0)
         + (InvWeapon?.MagicResistBonus ?? 0);
 
-    // Magic mitigation is 20% of physical armor + direct magic resist, capped at 100%
     public double TotalMagicResist => Math.Clamp((TotalArmor * 0.20) + BonusMagicResist, 0.0, 100.0);
 
-    // Total agility affecting hit chance, dodge chance and real-time speed
     public int TotalAgility => Math.Max(0,
         BaseAgility
+        + Attributes.AgilityBonus
         + (InvHead?.AgilityBonus ?? 0)
         + (InvTorso?.AgilityBonus ?? 0)
         + (InvLegs?.AgilityBonus ?? 0)
         + (InvFeet?.AgilityBonus ?? 0)
         + (InvWeapon?.AgilityBonus ?? 0));
 
-    // Base 75% hit chance, +/- 4% per agility difference, clamped between 25% and 95%
+    public double TotalCritChance => Math.Clamp((1.0 / 6.0) + Attributes.CritChanceBonus, 0.05, 0.65);
+
+    public string TierLabel => ChallengeTier switch
+    {
+        1 => "T1·Słaby",
+        2 => "T2·Zwykły",
+        3 => "T3·Równy",
+        4 => "T4·Elita",
+        5 => "T5·Boss",
+        _ => $"T{ChallengeTier}"
+    };
+
     public double CalculateHitChance(Entity target)
     {
         double chance = 0.75 + (TotalAgility - target.TotalAgility) * 0.04;
@@ -142,13 +172,35 @@ public class Entity(
         _ => 1.0
     };
 
+    // --- PROGRESSION & EXPERIENCE ---
+
+    public int AddExperience(long amount)
+    {
+        if (amount <= 0 || !IsAlive) return 0;
+
+        CurrentXp += amount;
+        int levelsGained = 0;
+
+        while (CurrentXp >= XpToNextLevel)
+        {
+            CurrentXp -= XpToNextLevel;
+            Level++;
+            levelsGained++;
+            UnspentStatPoints += 2; // Grant 2 attribute points to spend in CharacterMenu [C]
+            CurrentHealth = MaxHealth; // Full HP restore on level up
+        }
+
+        return levelsGained;
+    }
+
     // --- HEALING & TAKING DAMAGE ---
 
     public int Heal(int amount)
     {
         if (!IsAlive || amount <= 0) return 0;
+        int scaledAmount = (int)Math.Round(amount * Attributes.HealingMultiplier);
         int before = CurrentHealth;
-        CurrentHealth = Math.Min(MaxHealth, CurrentHealth + amount);
+        CurrentHealth = Math.Min(MaxHealth, CurrentHealth + Math.Max(1, scaledAmount));
         return CurrentHealth - before;
     }
 
@@ -169,11 +221,9 @@ public class Entity(
         DamageType damageType = DamageType.Physical,
         double customMultiplier = 1.0)
     {
-        // Aggro PassiveAggressive entities even if they dodge the blow
         if (target.Behavior == EntityBehavior.PassiveAggressive)
             target.Behavior = EntityBehavior.Hostile;
 
-        // Agility hit/dodge roll (AreaOfEffect attacks cannot be dodged)
         if (attackType != AttackType.AreaOfEffect && rnd.NextDouble() > CalculateHitChance(target))
         {
             return new CombatLog(
@@ -192,8 +242,13 @@ public class Entity(
             );
         }
 
-        // 1d6 roll: 1 = fumble (x0.75), 2-5 = normal (x1.0), 6 = crit (x1.5)
+        // 1d6 roll modified by Luck attribute
         int roll = rnd.Next(1, 7);
+        if (roll < 6 && Attributes.CritChanceBonus > 0 && rnd.NextDouble() < Attributes.CritChanceBonus)
+            roll = 6;
+        else if (roll == 1 && Attributes.Luck > 12 && rnd.NextDouble() < 0.5)
+            roll = 2;
+
         double diceMultiplier = roll switch
         {
             1 => 0.75,
@@ -201,10 +256,10 @@ public class Entity(
             _ => 1.0
         };
 
+        double basePower = damageType == DamageType.Magic ? TotalMagicPower : TotalAttackPower;
         double typeMultiplier = GetAttackMultiplier(attackType);
-        double rawDamage = TotalAttackPower * typeMultiplier * diceMultiplier * customMultiplier;
+        double rawDamage = basePower * typeMultiplier * diceMultiplier * customMultiplier;
 
-        // Percentage mitigation: 100% of Armor for Physical, 20% of Armor (+ runes/enchants) for Magic
         double mitigationPercent = damageType == DamageType.Physical
             ? target.TotalArmor
             : target.TotalMagicResist;
@@ -212,7 +267,6 @@ public class Entity(
         double remainingFactor = 1.0 - (mitigationPercent / 100.0);
         int mitigatedDamage = (int)Math.Floor(rawDamage * remainingFactor);
 
-        // Ensure at least 1 damage unless target has 100% immunity
         if (mitigationPercent < 100.0 && rawDamage > 0 && mitigatedDamage < 1)
             mitigatedDamage = 1;
 
@@ -281,7 +335,6 @@ public class Entity(
         return true;
     }
 
-    // Real-time update called every frame with elapsed deltaTime in seconds
     public string? UpdateRealTime(double deltaTime, Map map, Entity player, Random rnd)
     {
         if (!CanMove || !IsAlive) return null;
@@ -296,13 +349,11 @@ public class Entity(
         switch (Behavior)
         {
             case EntityBehavior.Hostile:
-                // Attack player in melee range when AttackTimer reaches 0
                 if (manhattanDist == 1)
                 {
                     if (AttackTimer <= 0)
                     {
                         AttackTimer = AttackCooldown;
-                        // Small move delay after attacking so enemy doesn't teleport immediately if player steps back
                         MoveTimer = Math.Max(MoveTimer, MoveCooldown * 0.5);
 
                         var log = DealDamage(player, AttackType.Melee, rnd, DamageType.Physical);
@@ -310,12 +361,11 @@ public class Entity(
                             return $"{Name} atakuje, ale robisz UNIK!";
 
                         string critText = log.IsCritical ? " [KRYTYK!]" : "";
-                        return $"{Name} zadaje Ci {log.FinalDamage} obr.{critText} (k6:{log.DiceRoll})";
+                        return $"{Name} [Lv.{Level}] zadaje Ci {log.FinalDamage} obr.{critText} (k6:{log.DiceRoll})";
                     }
                     return null;
                 }
 
-                // Chase player when MoveTimer reaches 0
                 if (MoveTimer <= 0)
                 {
                     MoveTimer = MoveCooldown;

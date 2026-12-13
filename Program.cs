@@ -35,7 +35,22 @@ internal static class Program
             var gameMap = new Map(MapWidth, MapHeight);
             WorldActions.BuildDefaultLayout(gameMap);
 
-            var player = new Entity(1, "Player", '@', 30, 30, 4, null, 2, 2, false, EntityBehavior.Friendly, baseArmor: 10, baseMagicResist: 0, baseAgility: 10);
+            var player = new Entity(
+                1,
+                "Player",
+                '@',
+                30,
+                30,
+                4,
+                null,
+                2,
+                2,
+                false,
+                EntityBehavior.Friendly,
+                baseArmor: 10,
+                baseMagicResist: 0,
+                baseAgility: 10);
+
             WorldActions.SpawnRandomEntities(4, entityTemplates, gameMap, player, Rnd);
 
             var messageLog = new Queue<string>();
@@ -46,7 +61,7 @@ internal static class Program
                 while (messageLog.Count > 3) messageLog.Dequeue();
             }
 
-            AddLog("Tryb REAL-TIME aktywny! Ruch: WASD, obrot: strzalki, interakcja: E.");
+            AddLog("Tryb REAL-TIME aktywny! Ruch: WASD, obrot: strzalki, interakcja: E, cechy: C.");
 
             double playerMoveTimer = 0.0;
             double playerAttackTimer = 0.0;
@@ -84,7 +99,8 @@ internal static class Program
                 if (playerAttackTimer > 0) playerAttackTimer -= deltaTime;
                 if (hudRefreshTimer > 0) hudRefreshTimer -= deltaTime;
 
-                var visibleTiles = gameMap.ComputeFieldOfView(player.PositionX, player.PositionY, PlayerViewRadius);
+                int currentViewRadius = PlayerViewRadius + player.Attributes.FovRadiusBonus;
+                var visibleTiles = gameMap.ComputeFieldOfView(player.PositionX, player.PositionY, currentViewRadius);
 
                 // 1. Handle player input
                 while (Console.KeyAvailable)
@@ -97,6 +113,15 @@ internal static class Program
                     if (keyInfo.KeyChar == '=')
                     {
                         DebugMenu.Open(gameMap, player, facing, MapWidth, renderer, entityTemplates, itemTemplates, tileTemplates, visibleTiles, showFov, Rnd);
+                        Console.Clear();
+                        renderer.InvalidateBuffer();
+                        lastMs = stopwatch.ElapsedMilliseconds;
+                        break;
+                    }
+
+                    if (keyInfo.Key == ConsoleKey.C)
+                    {
+                        CharacterMenu.Open(player, MapWidth);
                         Console.Clear();
                         renderer.InvalidateBuffer();
                         lastMs = stopwatch.ElapsedMilliseconds;
@@ -172,7 +197,9 @@ internal static class Program
                                 else
                                 {
                                     killCount++;
-                                    AddLog($"Zabiles {bumpedEntity.Name} ({combatLog.FinalDamage} obr.{critInfo})!");
+                                    int levelsGained = player.AddExperience(bumpedEntity.XpReward);
+                                    string lvlUpInfo = levelsGained > 0 ? $" [AWANS NA LVL {player.Level}! Wcisnij C]" : "";
+                                    AddLog($"Zabiles {bumpedEntity.Name} (+{bumpedEntity.XpReward} XP){lvlUpInfo}");
                                     gameMap.RemoveEntity(bumpedEntity);
                                 }
                             }
@@ -201,7 +228,8 @@ internal static class Program
                 }
 
                 // 3. Render frame & HUD
-                visibleTiles = gameMap.ComputeFieldOfView(player.PositionX, player.PositionY, PlayerViewRadius);
+                currentViewRadius = PlayerViewRadius + player.Attributes.FovRadiusBonus;
+                visibleTiles = gameMap.ComputeFieldOfView(player.PositionX, player.PositionY, currentViewRadius);
                 renderer.RenderMapBuffered(gameMap, player, facing, visibleTiles, showFov);
 
                 if (hudRefreshTimer <= 0)

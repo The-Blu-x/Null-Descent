@@ -20,14 +20,22 @@ public static class CombatTester
             template.CanMove,
             template.BaseArmor,
             template.BaseMagicResist,
-            template.BaseAgility
+            template.BaseAgility,
+            template.Level,
+            template.ChallengeTier,
+            template.XpReward,
+            template.MinFloor,
+            template.MaxFloor
         );
+
+        clone.Attributes = template.Attributes.Clone();
+        clone.BonusMaxHealth = template.BonusMaxHealth;
+        clone.CurrentHealth = clone.MaxHealth;
         clone.InvWeapon = template.InvWeapon;
         clone.InvHead = template.InvHead;
         clone.InvTorso = template.InvTorso;
         clone.InvLegs = template.InvLegs;
         clone.InvFeet = template.InvFeet;
-        clone.BonusMaxHealth = template.BonusMaxHealth;
         return clone;
     }
 
@@ -41,11 +49,11 @@ public static class CombatTester
         hero.InvWeapon = new Item(10, "Krotki Miecz", '/', 0, 0, true, "Weapon") { Stats = "DMG:3" };
 
         // Armored knight with 50 physical armor (10% base magic resist) + runic chestplate (+25% magic resist)
-        Entity knight = new(2, "Runiczny Rycerz", 'K', 40, 40, 6, null, baseArmor: 50);
+        Entity knight = new(2, "Runiczny Rycerz", 'K', 40, 40, 6, null, baseArmor: 50, level: 5, challengeTier: 4, xpReward: 180);
         knight.InvTorso = new Item(11, "Zbroja z Runami", '[', 0, 0, true, "Armor") { Stats = "ARM:10;MR:25" };
 
-        sb.AppendLine($"1. {hero.Name}: HP={hero.GetCurrentHealth()}/{hero.MaxHealth}, ATK={hero.TotalAttackPower}, ARM={hero.TotalArmor}%, MR={hero.TotalMagicResist}%");
-        sb.AppendLine($"   {knight.Name}: HP={knight.GetCurrentHealth()}/{knight.MaxHealth}, ATK={knight.TotalAttackPower}, ARM={knight.TotalArmor}%, MR={knight.TotalMagicResist}% (20% z {knight.TotalArmor} ARM + 25 runy)");
+        sb.AppendLine($"1. {hero.Name} [Lv.{hero.Level}]: HP={hero.GetCurrentHealth()}/{hero.MaxHealth}, ATK={hero.TotalAttackPower:F1}, ARM={hero.TotalArmor}%, MR={hero.TotalMagicResist:F0}%, CRIT={hero.TotalCritChance * 100:F0}%");
+        sb.AppendLine($"   {knight.Name} [Lv.{knight.Level} | {knight.TierLabel}]: HP={knight.GetCurrentHealth()}/{knight.MaxHealth}, ATK={knight.TotalAttackPower:F1}, ARM={knight.TotalArmor}%, MR={knight.TotalMagicResist:F0}%");
 
         // Physical attack test
         var physLog = hero.DealDamage(knight, AttackType.Melee, rnd, DamageType.Physical);
@@ -65,15 +73,16 @@ public static class CombatTester
         return sb.ToString();
     }
 
+    // Simulates a single 1v1 turn-based duel and logs every exchange
     public static string SimulateSingleDuelReport(Entity templateA, Entity templateB, Random rnd)
     {
         Entity a = CloneEntity(templateA);
         Entity b = CloneEntity(templateB);
 
         StringBuilder sb = new();
-        sb.AppendLine($"=== RAPORT POJEDYNCZEJ WALKI: {a.Name} vs {b.Name} ===");
-        sb.AppendLine($"{a.Name}: HP {a.MaxHealth}, ATK {a.TotalAttackPower}, ARM {a.TotalArmor}%, AGI {a.TotalAgility} (Trafienie: {a.CalculateHitChance(b) * 100:F0}%)");
-        sb.AppendLine($"{b.Name}: HP {b.MaxHealth}, ATK {b.TotalAttackPower}, ARM {b.TotalArmor}%, AGI {b.TotalAgility} (Trafienie: {b.CalculateHitChance(a) * 100:F0}%)");
+        sb.AppendLine($"=== RAPORT POJEDYNCZEJ WALKI: {a.Name} [Lv.{a.Level}] vs {b.Name} [Lv.{b.Level} | {b.TierLabel}] ===");
+        sb.AppendLine($"{a.Name}: HP {a.MaxHealth}, ATK {a.TotalAttackPower:F1}, ARM {a.TotalArmor}%, AGI {a.TotalAgility}, CRIT {a.TotalCritChance * 100:F0}% (Trafienie: {a.CalculateHitChance(b) * 100:F0}%)");
+        sb.AppendLine($"{b.Name}: HP {b.MaxHealth}, ATK {b.TotalAttackPower:F1}, ARM {b.TotalArmor}%, AGI {b.TotalAgility}, CRIT {b.TotalCritChance * 100:F0}% (Trafienie: {b.CalculateHitChance(a) * 100:F0}%)");
         sb.AppendLine("--------------------------------------------------");
 
         int turn = 0;
@@ -84,7 +93,7 @@ public static class CombatTester
             if (logA.IsDodged)
                 sb.AppendLine($"Tura {turn} [A]: {a.Name} pudluje! {b.Name} wykonuje UNIK.");
             else
-                sb.AppendLine($"Tura {turn} [A]: {a.Name} (k6={logA.DiceRoll}) zadaje {logA.FinalDamage} obr. (red. {logA.MitigationPercent}%) -> {b.Name} HP: {b.CurrentHealth}/{b.MaxHealth}");
+                sb.AppendLine($"Tura {turn} [A]: {a.Name} (k6={logA.DiceRoll}{(logA.IsCritical ? " CRIT" : "")}) zadaje {logA.FinalDamage} obr. (red. {logA.MitigationPercent}%) -> {b.Name} HP: {b.CurrentHealth}/{b.MaxHealth}");
 
             if (!b.IsAlive) break;
 
@@ -92,7 +101,7 @@ public static class CombatTester
             if (logB.IsDodged)
                 sb.AppendLine($"Tura {turn} [B]: {b.Name} pudluje! {a.Name} wykonuje UNIK.");
             else
-                sb.AppendLine($"Tura {turn} [B]: {b.Name} (k6={logB.DiceRoll}) zadaje {logB.FinalDamage} obr. (red. {logB.MitigationPercent}%) -> {a.Name} HP: {a.CurrentHealth}/{a.MaxHealth}");
+                sb.AppendLine($"Tura {turn} [B]: {b.Name} (k6={logB.DiceRoll}{(logB.IsCritical ? " CRIT" : "")}) zadaje {logB.FinalDamage} obr. (red. {logB.MitigationPercent}%) -> {a.Name} HP: {a.CurrentHealth}/{a.MaxHealth}");
         }
 
         string winner = a.IsAlive ? a.Name : (b.IsAlive ? b.Name : "Remis (limit tur)");
@@ -140,8 +149,8 @@ public static class CombatTester
 
         StringBuilder sb = new();
         sb.AppendLine($"=== SYMULACJA {iterations} WALK ===");
-        sb.AppendLine($"Walczacy 1: {templateA.Name} (HP: {templateA.MaxHealth}, ATK: {templateA.TotalAttackPower}, ARM: {templateA.TotalArmor}%, AGI: {templateA.TotalAgility})");
-        sb.AppendLine($"Walczacy 2: {templateB.Name} (HP: {templateB.MaxHealth}, ATK: {templateB.TotalAttackPower}, ARM: {templateB.TotalArmor}%, AGI: {templateB.TotalAgility})");
+        sb.AppendLine($"Walczacy 1: {templateA.Name} [Lv.{templateA.Level}] (HP: {templateA.MaxHealth}, ATK: {templateA.TotalAttackPower:F1}, ARM: {templateA.TotalArmor}%, AGI: {templateA.TotalAgility}, CRIT: {templateA.TotalCritChance * 100:F0}%)");
+        sb.AppendLine($"Walczacy 2: {templateB.Name} [Lv.{templateB.Level} | {templateB.TierLabel}] (HP: {templateB.MaxHealth}, ATK: {templateB.TotalAttackPower:F1}, ARM: {templateB.TotalArmor}%, AGI: {templateB.TotalAgility}, CRIT: {templateB.TotalCritChance * 100:F0}%)");
         sb.AppendLine("------------------------------------------");
         sb.AppendLine($"{templateA.Name}:");
         sb.AppendLine($"  Wygrane:   {winsA} ({winRateA:F2}%)");

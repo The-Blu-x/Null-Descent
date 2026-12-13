@@ -111,12 +111,12 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         int killCount)
     {
         int hudX = mapWidth + 3;
-        int hudWidth = 64;
+        int hudWidth = 66;
 
         string timeFormatted = TimeSpan.FromSeconds(elapsedSeconds).ToString(@"mm\:ss");
         int aliveEnemies = gameMap.Entities.Count(e => e.IsAlive && e.Behavior == EntityBehavior.Hostile);
 
-        // Linia 0: Tytuł + telemetria
+        // Line 0: Title and real-time telemetry
         Console.SetCursorPosition(hudX, 0);
         Console.ForegroundColor = ConsoleColor.White;
         Console.Write("NULL DESCENT ");
@@ -126,7 +126,7 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         string telemetry = $"FPS:{fps:F0} ({frameMs:F0}ms) | {timeFormatted} | KILLS:{killCount} | FOES:{aliveEnemies}";
         Console.Write(telemetry.PadRight(hudWidth - 21));
 
-        // Linia 1: Pasek HP
+        // Line 1: Health bar (HP)
         Console.SetCursorPosition(hudX, 1);
         Console.ForegroundColor = ConsoleColor.Gray;
         Console.Write("HP: ");
@@ -136,7 +136,7 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         Console.ForegroundColor = ConsoleColor.White;
         Console.Write($" {player.CurrentHealth}/{player.MaxHealth}".PadRight(hudWidth - 14));
 
-        // Linia 2: Pasek gotowości ataku (AT / Cooldown)
+        // Line 2: Attack readiness bar (AT / Cooldown)
         Console.SetCursorPosition(hudX, 2);
         Console.ForegroundColor = ConsoleColor.Gray;
         Console.Write("AT: ");
@@ -148,8 +148,21 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         string atkLabel = isReady ? " READY" : $" CD {attackCooldownRemaining:F1}s";
         Console.Write(atkLabel.PadRight(hudWidth - 14));
 
-        // Linia 3: Status FOV, trybu i pozycji
+        // Line 3: Experience bar (XP), level, and unspent stat points badge
         Console.SetCursorPosition(hudX, 3);
+        Console.ForegroundColor = ConsoleColor.Gray;
+        Console.Write("XP: ");
+        Console.ForegroundColor = ConsoleColor.Cyan;
+        Console.Write(BuildBar(player.CurrentXp, player.XpToNextLevel, 10));
+        Console.ForegroundColor = ConsoleColor.White;
+        string ptsBadge = player.UnspentStatPoints > 0 ? $" [+{player.UnspentStatPoints} PKT -> C]" : "";
+        string xpLabel = $" {player.CurrentXp}/{player.XpToNextLevel} [LVL {player.Level}]{ptsBadge}";
+        if (xpLabel.Length > hudWidth - 14) xpLabel = xpLabel[..(hudWidth - 14)];
+        Console.ForegroundColor = player.UnspentStatPoints > 0 ? ConsoleColor.Yellow : ConsoleColor.White;
+        Console.Write(xpLabel.PadRight(hudWidth - 14));
+
+        // Line 4: FOV status, mode, and player coordinates
+        Console.SetCursorPosition(hudX, 4);
         Console.ForegroundColor = ConsoleColor.Gray;
         Console.Write("FOV: ");
         Console.ForegroundColor = showFov ? ConsoleColor.Green : ConsoleColor.DarkGray;
@@ -159,23 +172,23 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         Console.ForegroundColor = ConsoleColor.Cyan;
         Console.Write("REAL-TIME");
         Console.ForegroundColor = ConsoleColor.Gray;
-        string posInfo = $" · POS:({player.PositionX},{player.PositionY}) [{facing}]";
+        string posInfo = $" · POS:({player.PositionX},{player.PositionY}) [{facing}] · [C] Cechy";
         Console.Write(posInfo.PadRight(hudWidth - 23));
 
-        // Linia 4: Statystyki bojowe gracza
-        Console.SetCursorPosition(hudX, 4);
+        // Line 5: Player combat stats summary
+        Console.SetCursorPosition(hudX, 5);
         Console.ForegroundColor = ConsoleColor.DarkGray;
-        string statsLine = $"ATK:{player.TotalAttackPower} | ARM:{player.TotalArmor}% | MR:{player.TotalMagicResist:F0}% | AGI:{player.TotalAgility}";
+        string statsLine = $"ATK:{player.TotalAttackPower:F1} | ARM:{player.TotalArmor}% | MR:{player.TotalMagicResist:F0}% | AGI:{player.TotalAgility} | CRIT:{player.TotalCritChance * 100:F0}%";
         Console.Write(statsLine.PadRight(hudWidth));
 
-        // Linie 6..10: W polu widzenia w stylu mikro-terminala
+        // Lines 7..11: Micro-terminal radar for entities in field of view
         var visibleEntities = gameMap.Entities
             .Where(e => e.IsAlive && visibleTiles.Contains((e.PositionX, e.PositionY)))
             .ToList();
 
         for (int i = 0; i < 5; i++)
         {
-            Console.SetCursorPosition(hudX, 6 + i);
+            Console.SetCursorPosition(hudX, 7 + i);
             if (i < visibleEntities.Count)
             {
                 var e = visibleEntities[i];
@@ -186,7 +199,7 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
                     EntityBehavior.PassiveAggressive => ConsoleColor.Magenta,
                     _ => ConsoleColor.Red
                 };
-                string line = $"> Wykryto: {e.Name} ({e.Symbol}) | HP {e.CurrentHealth}/{e.MaxHealth} | ARM:{e.TotalArmor}% AGI:{e.TotalAgility}";
+                string line = $"> {e.Name} ({e.Symbol}) [Lv.{e.Level} {e.TierLabel}] | HP {e.CurrentHealth}/{e.MaxHealth} | ARM:{e.TotalArmor}%";
                 if (line.Length > hudWidth) line = line[..hudWidth];
                 Console.Write(line.PadRight(hudWidth));
             }

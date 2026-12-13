@@ -1,7 +1,11 @@
-id,name,symbol,defaultHealth,currentHealth,baseDMG,behavior,baseArmor,agility
-2,Goblin,G,18,18,3,Hostile,5,16
-3,Orc,O,35,35,6,Hostile,15,2
-4,Troll,T,45,45,8,Hostile,20,1
-5,Merchant,M,30,30,2,Friendly,5,10
-6,Deer,d,10,10,1,Neutral,0,18
-7,Wolf,w,18,18,4,PassiveAggressive,5,14
+Id,Name,Symbol,DefaultHealth,CurrentHealth,BaseDMG,Behavior,BaseArmor,BaseAgility,Level,ChallengeTier,XpReward,MinFloor,MaxFloor
+101,Goblin Padlinożerca,g,12,12,2,Hostile,0,12,1,1,20,1,25
+102,Czarny Szkielet,s,18,18,3,Hostile,5,10,5,1,45,1,30
+201,Ork z Rubieży,O,34,34,5,Hostile,12,8,15,2,120,15,45
+202,Zniekształcony Badacz,h,28,28,6,Hostile,8,11,22,2,185,20,50
+301,Mroczna Zbroja,A,55,55,8,Hostile,35,7,35,3,380,35,70
+302,Chimera Eksperymentalna,C,68,68,10,Hostile,18,14,48,3,560,40,75
+401,Mroczny Rycerz,K,95,95,14,Hostile,42,10,65,4,1100,60,95
+402,Runiczny Konstrukt,G,130,130,17,Hostile,50,6,78,4,1650,70,99
+501,Pradawny Smok Otchłani,D,240,240,26,Hostile,45,15,90,5,3500,85,99
+502,Kara (Upadła Półbogini),Q,650,650,38,Hostile,52,18,100,5,15000,100,100
