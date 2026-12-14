@@ -11,16 +11,16 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
 
     public const int MinWindowWidth = 86;
     public const int MinWindowHeight = 22;
-    public const int LogBoxHeight = 6; // górna ramka + 4 linie + dolna ramka
+    public const int LogBoxHeight = 6; // top border + 4 lines + bottom border
 
-    // Szerokość prawego panelu dopasowuje się do szerokości terminala (36..52 kolumn)
+    // Right panel width adapts to the terminal width (36..52 columns)
     public int RightPanelWidth => Math.Clamp(Console.WindowWidth / 3, 36, 52);
     public int RightPanelX => Math.Max(24, Console.WindowWidth - RightPanelWidth);
     public int RightPanelInnerX => RightPanelX + 2;
     public int RightPanelInnerWidth => Math.Max(10, RightPanelWidth - 4);
     public int LogTopY => Math.Max(12, Console.WindowHeight - LogBoxHeight);
 
-    // Widoczny rozmiar wnętrza ramki mapy (cała mapa lub okno kamery, gdy terminal jest węższy)
+    // Visible inner size of the map frame (full map or camera viewport when terminal is narrower)
     private int ViewInnerW => Math.Clamp(RightPanelX - 3, 18, mapWidth);
     private int ViewInnerH => Math.Clamp(LogTopY - 2, 10, mapHeight);
 
@@ -125,7 +125,7 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
 
         TermColor.SetPair(TermColor.DarkGray, TermColor.Black);
 
-        // 1. Ramka mapy (dopasowana do ViewInnerW x ViewInnerH)
+        // 1. Map frame (fitted to ViewInnerW x ViewInnerH)
         Console.SetCursorPosition(mapBoxX, mapBoxY);
         Console.Write($"┌{new string('─', viewW)}┐");
         for (int y = 1; y <= viewH; y++)
@@ -138,7 +138,7 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         Console.SetCursorPosition(mapBoxX, mapBoxY + viewH + 1);
         Console.Write($"└{new string('─', viewW)}┘");
 
-        // 2. Dolne okno logu walki (przyklejone do dolnej krawędzi, nigdy nie przekracza panelX)
+        // 2. Bottom combat log window (docked to the bottom edge, never crosses panelX)
         if (logTop + LogBoxHeight <= winH)
         {
             Console.SetCursorPosition(0, logTop);
@@ -152,7 +152,7 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
             Console.Write($"└{new string('─', logInnerW)}┘");
         }
 
-        // 3. Prawy panel boczny (dokładnie do prawej krawędzi winW - 1, zero zawijania linii)
+        // 3. Right side panel (aligned strictly to winW - 1, zero line wrapping)
         int dividerY = 9;
         int panelInnerW = panelW - 2;
         int bottomY = winH - 1;

@@ -17,7 +17,7 @@
 - **Centered Main Menu (`MainMenu`):** Responsive terminal layout adapting to dynamic window dimensions with `New Game`, `Continue` placeholder, live language switcher, and `Exit`.
 - **Live Bilingual Localization (`Loc` — `PL / EN`):** Instant switching between Polish and English across menus, HUD, combat logs, interactions, and CSV entity names (`Name` / `NameEn`).
 - **8-Attribute RPG Progression (`CharacterAttributes` & `CharacterMenu`):** Open-ended XP leveling curve granting attribute points to allocate across `VIT`, `INT`, `END`, `STR`, `DEX`, `MAG`, `FTH`, and `LCK` (`[C]`).
-- **100-Floor Null Sector Bestiary (`entities.csv`):** 10 lore-aligned enemies across 5 challenge tiers (`T1·Weak` to `T5·Boss`), culminating in the Level 100 final boss **Kara (Fallen Demigod)**.
+- **Null Sector Bestiary (`entities.csv`):** 10 lore-aligned enemies across 5 challenge tiers (`T1·Weak` to `T5·Boss`).
 - **Field of View (FOV):** Bresenham raycasting line-of-sight (`CastRay`) scaled by `Intelligence` and blocked by walls (`#`) and closed doors (`+`).
 - **Tactical Combat System:** `1d6` damage rolls (fumble `×0.75`, normal `×1.0`, critical `×1.5` modified by `Luck`), agility-based hit/dodge checks, percentage physical armor reduction, and magic resistance (base 20% of armor + runic/faith bonuses).
 - **4 AI Behavior Modes:** `Friendly` (NPCs), `Neutral` (passive creatures), `PassiveAggressive` (neutral until provoked), and `Hostile` (player detection, pursuit, and melee combat).
@@ -35,7 +35,6 @@
 | `E` | Interact with the tile in front of the player (open/close doors) |
 | `C` | Open Character Attributes screen (`VIT`, `INT`, `END`, `STR`, `DEX`, `MAG`, `FTH`, `LCK`) |
 | `L` | Toggle game language live (`PL` / `EN`) |
-| `H` | Quick heal (`+15 HP`, scaled by `Faith`) |
 | `P` | Toggle Field of View (FOV) overlay on/off |
 | `=` | Open paused Developer & Simulation Menu (`DebugMenu`) |
 | `ESC` | Return to Main Menu / cancel menu action |
@@ -54,7 +53,7 @@
 - Complete combat system (1d6 rolls, agility dodge, percentage armor, magic resist, melee/ranged/AoE attacks)
 - Four AI behavior modes (Friendly, Neutral, PassiveAggressive, Hostile)
 - CSV data loader for bilingual entities, items, and map tiles
-- 100-floor Null Sector monster library across 5 challenge tiers (M05)
+- Monster library across 5 challenge tiers (M05)
 - Built-in DebugMenu (=) with live targeting placement and N-battle combat simulator
 <!-- WEB:DONE_END -->
 
@@ -62,7 +61,7 @@
 <!-- WEB:TODO_START -->
 - 100-floor dungeon progression with ascending/descending staircases (< / >) and floor-based spawning
 - Procedural dungeon generator (rooms, corridors, doors, and multi-floor layouts)
-- Full inventory & equipment management (picking up and equipping items into character slots - M06)
+- Full inventory & equipment management (picking up and equipping items into character slots)
 - Save/load persistence system activating the Main Menu Continue option
 - Complete gameplay loop with win condition and Level 100 Kara boss encounter
 <!-- WEB:TODO_END -->

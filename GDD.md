@@ -140,4 +140,4 @@ Postać posiada sloty na broń (`InvWeapon`) oraz pancerz (`InvHead`, `InvTorso`
     - Wdrożenie otwartej krzywej `XP`, 8 atrybutów postaci oraz menu rozwoju pod klawiszem `C` (`CharacterMenu`).
     - Dodanie wycentrowanego menu głównego (`MainMenu`) oraz przełączania języka na żywo (`PL / EN` w `Loc.cs`).
     - Uwidocznienie poziomów wyzwań w HUD-zie, raportach i symulatorze walk (`CombatTester` / `DebugMenu`).
-- [ ] **M06 — Proceduralny generator 100 pięter, ekwipunek i pełna pętla gry:** Generowanie wielopokojowych pięter ze schodami (`>` / `<`), respawnowanie przeciwników właściwych dla głębokości, system zbierania i zakładania ekwipunku (`items.csv`, `[I]`) oraz warunek zwycięstwa po pokonaniu Kary na 100. piętrze.
+- [ ] **M06 — jeszcze nie ma.**

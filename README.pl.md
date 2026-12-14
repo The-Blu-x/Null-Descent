@@ -18,7 +18,7 @@
 - **Wycentrowane Menu Główne (`MainMenu`):** Responsywny układ dostosowujący się do rozmiaru okna terminala z opcjami `Nowa gra`, placeholderem `Kontynuuj`, przełącznikiem języka na żywo oraz `Zamknij grę`.
 - **Dwujęzyczność na żywo (`Loc` — `PL / EN`):** Natychmiastowe przełączanie między polskim a angielskim w menu, HUD-zie, logach walki, interakcjach oraz nazwach istot z CSV (`Name` / `NameEn`).
 - **8-atrybutowy rozwój postaci (`CharacterAttributes` i `CharacterMenu`):** Otwarta krzywa zdobywania poziomów (`XP`) przyznająca punkty cech do rozdania w `VIT`, `INT`, `END`, `STR`, `DEX`, `MAG`, `FTH` oraz `LCK` (`[C]`).
-- **Bestiariusz Sektora Null na 100 pięter (`entities.csv`):** 10 przeciwników spójnych z fabułą książki podzielonych na 5 poziomów wyzwań (`T1·Słaby` do `T5·Boss`), zwieńczonych walką z finałowym bossem **Karą (Level 100)**.
+- **Bestiariusz Sektora Null (`entities.csv`):** 10 przeciwników spójnych z fabułą książki podzielonych na 5 poziomów wyzwań (`T1·Słaby` do `T5·Boss`).
 - **Pole widzenia (FOV):** Algorytm rzucania promieni Bresenhama (`CastRay`) skalowany przez `Inteligencję` i blokowany przez ściany (`#`) oraz zamknięte drzwi (`+`).
 - **Taktyczny system walki:** Rzuty `1k6` (pech `×0.75`, norma `×1.0`, krytyk `×1.5` modyfikowany przez `Szczęście`), testy trafienia i uniku oparte na zwinności, procentowa redukcja pancerza fizycznego oraz odporność na magię (bazowe 20% pancerza + bonusy runiczne i z `Wiary`).
 - **4 tryby zachowań AI:** `Friendly` (NPC), `Neutral` (istoty neutralne), `PassiveAggressive` (neutralne do sprowokowania) oraz `Hostile` (wykrywanie, pościg i walka wręcz).
@@ -36,7 +36,6 @@
 | `E` | Interakcja z polem przed graczem (otwieranie/zamykanie drzwi) |
 | `C` | Ekran atrybutów postaci (`VIT`, `INT`, `END`, `STR`, `DEX`, `MAG`, `FTH`, `LCK`) |
 | `L` | Przełączenie języka gry na żywo (`PL` / `EN`) |
-| `H` | Szybkie leczenie (`+15 HP`, skalowane przez `Wiarę`) |
 | `P` | Włączenie/wyłączenie nakładki pola widzenia (`FOV`) |
 | `=` | Otwarcie zapauzowanego Menu Deweloperskiego i Symulatora (`DebugMenu`) |
 | `ESC` | Powrót do Menu Głównego / anulowanie akcji w podmenu |
@@ -55,7 +54,7 @@
 - Kompletny system walki (rzuty 1k6, uniki ze zwinności, procentowy pancerz, odporność na magię, ataki wręcz/dystansowe/obszarowe)
 - Cztery tryby zachowań AI (Friendly, Neutral, PassiveAggressive, Hostile)
 - Parser plików CSV dla dwujęzycznych istot, przedmiotów i kafelków mapy
-- 100-piętrowy bestiariusz Sektora Null w 5 poziomach wyzwań z bossem Karą na poziomie 100 (M05)
+- Bestiariusz Sektora Null w 5 poziomach wyzwań (M05)
 - Wbudowane DebugMenu (=) z edytorem mapy na żywo i masowym symulatorem bitew
 <!-- WEB:DONE_END -->
 
@@ -63,7 +62,7 @@
 <!-- WEB:TODO_START -->
 - System 100 pięter ze schodami w dół i w górę (< / >) oraz odradzaniem przeciwników właściwych dla głębokości
 - Proceduralny generator lochów (pokoje, korytarze, drzwi i wielopoziomowe układy)
-- Pełne zarządzanie ekwipunkiem i przedmiotami (podnoszenie i zakładanie uzbrojenia w sloty postaci — M06)
+- Pełne zarządzanie ekwipunkiem i przedmiotami (podnoszenie i zakładanie uzbrojenia w sloty postaci)
 - System zapisu i odczytu gry aktywujący opcję Kontynuuj w Menu Głównym
 - Kompletna pętla rozgrywki z warunkiem zwycięstwa po pokonaniu Kary na 100. piętrze
 <!-- WEB:TODO_END -->
