@@ -178,15 +178,70 @@ public static class Loc
     };
 
     // --- GAME OVER SCREEN ---
+    public static string GameOverTitle => IsEnglish
+        ? "GAME OVER"
+        : "KONIEC GRY";
+
     public static string GameOverSubtitle => IsEnglish
         ? "Your HP dropped to 0. You perished in the Null Sector."
         : "Twoje HP spadlo do 0. Zginales w Sektorze Null.";
 
-    public static string GameOverRestart => IsEnglish
-        ? "[R] / [ENTER] - Play again"
-        : "[R] / [ENTER] - Zacznij od nowa";
+    public static string GameOverStatsHeader => IsEnglish
+        ? "RUN SUMMARY"
+        : "PODSUMOWANIE RUNU";
 
-    public static string GameOverQuit => IsEnglish
-        ? "[ESC]         - Quit game"
-        : "[ESC]         - Wyjdz z gry";
+    public static string GameOverOptionNewRun => IsEnglish
+        ? "New Run [R]"
+        : "Nowy run [R]";
+
+    public static string GameOverOptionMainMenu => IsEnglish
+        ? "Main Menu [M]"
+        : "Menu glowne [M]";
+
+    public static string GameOverOptionQuit => IsEnglish
+        ? "Quit Game [ESC]"
+        : "Wyjdz z gry [ESC]";
+
+    public static string GameOverControlsHint => IsEnglish
+        ? "[W/S / Arrows] Navigate  |  [ENTER] Select  |  [R] New Run  |  [M] Menu  |  [L] Lang"
+        : "[W/S / Strzalki] Nawigacja  |  [ENTER] Wybierz  |  [R] Nowy run  |  [M] Menu  |  [L] Jezyk";
+
+    public static string GameOverUnknownKiller => IsEnglish
+        ? "Null Sector"
+        : "Sektor Null";
+
+    public static (string Label, string Value)[] BuildGameOverRows(Entity player, RunStats stats)
+    {
+        string timeText = TimeSpan.FromSeconds(Math.Max(0, stats.ElapsedSeconds)).ToString(@"mm\:ss");
+        int finalLevel = Math.Max(player.Level, stats.ReachedLevel);
+        string killerText = string.IsNullOrWhiteSpace(stats.LastKillerName)
+            ? GameOverUnknownKiller
+            : stats.LastKillerLevel.HasValue
+                ? $"{stats.LastKillerName} [Lv.{stats.LastKillerLevel}]"
+                : stats.LastKillerName;
+
+        return IsEnglish
+            ? [
+                ("Reached Level", $"Lv.{finalLevel}"),
+                ("Time Survived", timeText),
+                ("Enemies Slain", stats.Kills.ToString()),
+                ("XP Gained", stats.TotalXpEarned.ToString()),
+                ("Damage Dealt", stats.DamageDealt.ToString()),
+                ("Damage Taken", stats.DamageTaken.ToString()),
+                ("Critical Hits", stats.CritsLanded.ToString()),
+                ("Dodges", stats.DodgesPerformed.ToString()),
+                ("Perished By", killerText)
+            ]
+            : [
+                ("Osiagniety poziom", $"Lv.{finalLevel}"),
+                ("Czas przezycia", timeText),
+                ("Pokonani wrogowie", stats.Kills.ToString()),
+                ("Zdobyte XP", stats.TotalXpEarned.ToString()),
+                ("Zadane obrazenia", stats.DamageDealt.ToString()),
+                ("Otrzymane obrazenia", stats.DamageTaken.ToString()),
+                ("Ciosy krytyczne", stats.CritsLanded.ToString()),
+                ("Uniki", stats.DodgesPerformed.ToString()),
+                ("Przyczyna zgonu", killerText)
+            ];
+    }
 }

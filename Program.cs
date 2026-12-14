@@ -59,6 +59,11 @@ internal static class Program
 
                 WorldActions.SpawnRandomEntities(4, entityTemplates, gameMap, player, Rnd);
 
+                var runStats = new RunStats
+                {
+                    ReachedLevel = player.Level
+                };
+
                 var messageLog = new Queue<string>();
                 void AddLog(string msg)
                 {
@@ -156,7 +161,11 @@ internal static class Program
                         if (keyInfo.Key == ConsoleKey.H)
                         {
                             int healed = player.Heal(15);
-                            if (healed > 0) AddLog(Loc.LogHealed(healed));
+                            if (healed > 0)
+                            {
+                                runStats.HealingDone += healed;
+                                AddLog(Loc.LogHealed(healed));
+                            }
                             continue;
                         }
 
@@ -207,6 +216,11 @@ internal static class Program
                                 }
                                 else
                                 {
+                                    runStats.HitsLanded++;
+                                    runStats.DamageDealt += combatLog.FinalDamage;
+                                    if (combatLog.IsCritical)
+                                        runStats.CritsLanded++;
+
                                     string critInfo = combatLog.IsCritical ? Loc.LogCritTag : "";
                                     if (bumpedEntity.IsAlive)
                                     {
@@ -215,7 +229,13 @@ internal static class Program
                                     else
                                     {
                                         killCount++;
+                                        runStats.Kills++;
+                                        runStats.TotalXpEarned += bumpedEntity.XpReward;
+
                                         int levelsGained = player.AddExperience(bumpedEntity.XpReward);
+                                        if (player.Level > runStats.ReachedLevel)
+                                            runStats.ReachedLevel = player.Level;
+
                                         AddLog(Loc.LogEnemyKilled(bumpedEntity.DisplayName, bumpedEntity.XpReward, levelsGained, player.Level));
                                         gameMap.RemoveEntity(bumpedEntity);
                                     }
@@ -237,7 +257,19 @@ internal static class Program
                     {
                         if (!entity.IsAlive) continue;
 
-                        string? actionMsg = entity.UpdateRealTime(deltaTime, gameMap, player, Rnd);
+                        int hpBefore = player.CurrentHealth;
+                        string? actionMsg = entity.UpdateRealTime(deltaTime, gameMap, player, Rnd, runStats);
+
+                        if (player.CurrentHealth < hpBefore)
+                        {
+                            runStats.DamageTaken += hpBefore - player.CurrentHealth;
+                            if (!player.IsAlive)
+                            {
+                                runStats.LastKillerName = entity.DisplayName;
+                                runStats.LastKillerLevel = entity.Level;
+                            }
+                        }
+
                         if (!string.IsNullOrEmpty(actionMsg))
                         {
                             AddLog(actionMsg);
@@ -272,9 +304,25 @@ internal static class Program
                     Thread.Sleep(TargetFrameMs);
                 }
 
-                if (!returnToMainMenu)
+                runStats.ElapsedSeconds = sessionElapsedSeconds;
+                runStats.ReachedLevel = Math.Max(runStats.ReachedLevel, player.Level);
+
+                if (!returnToMainMenu && !player.IsAlive)
                 {
-                    keepPlaying = GameRenderer.ShowGameOverScreen();
+                    var gameOverAction = GameOverScreen.Show(player, runStats);
+                    switch (gameOverAction)
+                    {
+                        case GameOverAction.NewRun:
+                            keepPlaying = true;
+                            break;
+
+                        case GameOverAction.MainMenu:
+                            keepPlaying = false;
+                            break;
+
+                        case GameOverAction.Exit:
+                            return;
+                    }
                 }
             }
         }

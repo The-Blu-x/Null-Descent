@@ -228,27 +228,4 @@ public sealed class GameRenderer(int mapWidth, int mapHeight)
         }
         Console.ResetColor();
     }
-
-    public static bool ShowGameOverScreen()
-    {
-        Console.Clear();
-        Console.ForegroundColor = ConsoleColor.Red;
-        Console.WriteLine("==========================================");
-        Console.WriteLine("                GAME OVER                 ");
-        Console.WriteLine("==========================================");
-        Console.ResetColor();
-        Console.WriteLine($"\n{Loc.GameOverSubtitle}");
-        Console.WriteLine($"\n{Loc.GameOverRestart}");
-        Console.WriteLine(Loc.GameOverQuit);
-
-        while (true)
-        {
-            var key = Console.ReadKey(true).Key;
-            if (key == ConsoleKey.R || key == ConsoleKey.Enter)
-                return true;
-
-            if (key == ConsoleKey.Escape)
-                return false;
-        }
-    }
 }

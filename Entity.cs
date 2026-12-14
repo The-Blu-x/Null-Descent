@@ -214,13 +214,17 @@ public class Entity(
         AttackType attackType,
         Random rnd,
         DamageType damageType = DamageType.Physical,
-        double customMultiplier = 1.0)
+        double customMultiplier = 1.0,
+        RunStats? runStats = null)
     {
         if (target.Behavior == EntityBehavior.PassiveAggressive)
             target.Behavior = EntityBehavior.Hostile;
 
         if (attackType != AttackType.AreaOfEffect && rnd.NextDouble() > CalculateHitChance(target))
         {
+            if (runStats is not null && target.Id == 1)
+                runStats.DodgesPerformed++;
+
             return new CombatLog(
                 AttackerName: DisplayName,
                 DefenderName: target.Name,
@@ -283,7 +287,7 @@ public class Entity(
         );
     }
 
-    public CombatLog? RangedAttack(Entity target, Map map, int maxRange, Random rnd, DamageType damageType = DamageType.Physical)
+    public CombatLog? RangedAttack(Entity target, Map map, int maxRange, Random rnd, DamageType damageType = DamageType.Physical, RunStats? runStats = null)
     {
         int dist = Math.Abs(target.PositionX - PositionX) + Math.Abs(target.PositionY - PositionY);
         if (dist > maxRange) return null;
@@ -291,10 +295,10 @@ public class Entity(
         var fov = map.ComputeFieldOfView(PositionX, PositionY, maxRange);
         if (!fov.Contains((target.PositionX, target.PositionY))) return null;
 
-        return DealDamage(target, AttackType.Ranged, rnd, damageType);
+        return DealDamage(target, AttackType.Ranged, rnd, damageType, runStats: runStats);
     }
 
-    public List<CombatLog> AreaAttack(Map map, int centerX, int centerY, int radius, Random rnd, DamageType damageType = DamageType.Magic, bool includeSelf = false)
+    public List<CombatLog> AreaAttack(Map map, int centerX, int centerY, int radius, Random rnd, DamageType damageType = DamageType.Magic, bool includeSelf = false, RunStats? runStats = null)
     {
         var logs = new List<CombatLog>();
         foreach (var entity in map.Entities.ToList())
@@ -306,7 +310,7 @@ public class Entity(
             int dy = entity.PositionY - centerY;
             if (dx * dx + dy * dy <= radius * radius)
             {
-                logs.Add(DealDamage(entity, AttackType.AreaOfEffect, rnd, damageType));
+                logs.Add(DealDamage(entity, AttackType.AreaOfEffect, rnd, damageType, runStats: runStats));
             }
         }
         return logs;
@@ -330,7 +334,7 @@ public class Entity(
         return true;
     }
 
-    public string? UpdateRealTime(double deltaTime, Map map, Entity player, Random rnd)
+    public string? UpdateRealTime(double deltaTime, Map map, Entity player, Random rnd, RunStats? runStats = null)
     {
         if (!CanMove || !IsAlive) return null;
 
@@ -351,7 +355,7 @@ public class Entity(
                         AttackTimer = AttackCooldown;
                         MoveTimer = Math.Max(MoveTimer, MoveCooldown * 0.5);
 
-                        var log = DealDamage(player, AttackType.Melee, rnd, DamageType.Physical);
+                        var log = DealDamage(player, AttackType.Melee, rnd, DamageType.Physical, runStats: runStats);
                         if (log.IsDodged)
                             return Loc.LogPlayerDodged(DisplayName);
 
