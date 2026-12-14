@@ -2,21 +2,24 @@ namespace NullDescent;
 
 public static class CharacterMenu
 {
-    public static void Open(Entity player, int mapWidth)
+    public static void Open(Entity player, GameRenderer renderer)
     {
-        int menuX = mapWidth + 3;
-        int menuWidth = 66;
+        int menuX = renderer.RightPanelInnerX;
+        int menuWidth = renderer.RightPanelInnerWidth;
+        int startY = 10;
+        int maxRows = Math.Max(13, (Console.WindowHeight - 1) - startY);
         int selectedIndex = 0;
         Console.CursorVisible = false;
 
         void ClearRightPanel()
         {
-            Console.ResetColor();
-            for (int y = 0; y < 25; y++)
+            TermColor.SetPair(TermColor.Gray, TermColor.Black);
+            for (int y = startY; y < startY + maxRows; y++)
             {
                 Console.SetCursorPosition(menuX, y);
                 Console.Write(new string(' ', menuWidth));
             }
+            TermColor.ResetAll();
         }
 
         while (true)
@@ -25,11 +28,12 @@ public static class CharacterMenu
             var attr = player.Attributes;
             string[] statNames = Loc.StatNames;
 
-            Console.SetCursorPosition(menuX, 0);
-            Console.ForegroundColor = ConsoleColor.Cyan;
-            Console.Write(Loc.CharHeader(player.Level).PadRight(36));
-            Console.ForegroundColor = player.UnspentStatPoints > 0 ? ConsoleColor.Yellow : ConsoleColor.DarkGray;
-            Console.Write(Loc.CharUnspent(player.UnspentStatPoints).PadRight(menuWidth - 36));
+            Console.SetCursorPosition(menuX, startY);
+            TermColor.SetPair(TermColor.Cyan, TermColor.Black);
+            int headerLeftW = Math.Max(20, menuWidth - 16);
+            Console.Write(Loc.CharHeader(player.Level).PadRight(headerLeftW));
+            TermColor.SetFg(player.UnspentStatPoints > 0 ? TermColor.Yellow : TermColor.DarkGray);
+            Console.Write(Loc.CharUnspent(player.UnspentStatPoints).PadLeft(menuWidth - headerLeftW));
 
             int[] values =
             [
@@ -45,18 +49,16 @@ public static class CharacterMenu
 
             for (int i = 0; i < statNames.Length; i++)
             {
-                Console.SetCursorPosition(menuX, i + 2);
+                Console.SetCursorPosition(menuX, startY + 2 + i);
                 bool isSel = i == selectedIndex;
 
                 if (isSel)
                 {
-                    Console.BackgroundColor = ConsoleColor.DarkBlue;
-                    Console.ForegroundColor = ConsoleColor.White;
+                    TermColor.SetPair(TermColor.White, TermColor.DarkBlue);
                 }
                 else
                 {
-                    Console.BackgroundColor = ConsoleColor.Black;
-                    Console.ForegroundColor = ConsoleColor.Gray;
+                    TermColor.SetPair(TermColor.Gray, TermColor.Black);
                 }
 
                 string preview = player.UnspentStatPoints > 0 ? $"{values[i],2} -> {values[i] + 1,2}" : $"{values[i],2}";
@@ -66,12 +68,12 @@ public static class CharacterMenu
                 Console.Write(line.PadRight(menuWidth));
             }
 
-            Console.ResetColor();
-            Console.SetCursorPosition(menuX, 11);
-            Console.ForegroundColor = ConsoleColor.DarkGray;
+            Console.SetCursorPosition(menuX, startY + 11);
+            TermColor.SetPair(TermColor.DarkGray, TermColor.Black);
             string footer = Loc.CharFooter(player.CurrentXp, player.XpToNextLevel);
             if (footer.Length > menuWidth) footer = footer[..menuWidth];
             Console.Write(footer.PadRight(menuWidth));
+            TermColor.ResetAll();
 
             var key = Console.ReadKey(true).Key;
             if (key == ConsoleKey.UpArrow || key == ConsoleKey.W)

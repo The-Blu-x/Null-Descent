@@ -27,12 +27,15 @@ public static class WorldActions
             }
         }
 
+        int wallX = Math.Max(8, gameMap.Width / 3);
+        int doorY = Math.Max(2, gameMap.Height / 2);
+
         for (int y = 1; y < gameMap.Height - 1; y++)
         {
-            gameMap.SetTile(10, y, new Tile("Wall", '#', ConsoleColor.Gray, true, false, false));
+            gameMap.SetTile(wallX, y, new Tile("Wall", '#', ConsoleColor.Gray, true, false, false));
         }
 
-        gameMap.SetTile(10, 5, new Tile("Closed Door", '+', ConsoleColor.DarkYellow, true, false, true));
+        gameMap.SetTile(wallX, doorY, new Tile("Closed Door", '+', ConsoleColor.DarkYellow, true, false, true));
     }
 
     public static void SpawnRandomEntities(int count, List<Entity> templates, Map gameMap, Entity player, Random rnd)

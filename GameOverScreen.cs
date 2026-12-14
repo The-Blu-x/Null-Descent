@@ -33,7 +33,7 @@ public static class GameOverScreen
 
             if (winWidth != lastWidth || winHeight != lastHeight)
             {
-                Console.Clear();
+                TermColor.ClearScreen();
                 lastWidth = winWidth;
                 lastHeight = winHeight;
             }
@@ -48,13 +48,12 @@ public static class GameOverScreen
 
             bool useWideBanner = winWidth >= gameOverBanner[0].Length + 4;
             int bannerHeight = useWideBanner ? gameOverBanner.Length : 3;
-            
-            // Dopasowanie szerokości tabeli do najdłuższej etykiety i wartości
+
             int maxLabelLen = rows.Max(r => r.Label.Length);
             int maxValLen = rows.Max(r => r.Value.Length);
             int minNeededInner = maxLabelLen + maxValLen + 4;
             int tableInnerWidth = Math.Min(winWidth - 6, Math.Max(52, minNeededInner));
-            int tableTotalWidth = tableInnerWidth + 4; // "│ " + inner + " │"
+            int tableTotalWidth = tableInnerWidth + 4;
 
             string topBorder = $"┌{new string('─', tableInnerWidth + 2)}┐";
             string midBorder = $"├{new string('─', tableInnerWidth + 2)}┤";
@@ -63,10 +62,10 @@ public static class GameOverScreen
             int totalHeight = bannerHeight + 2 + (rows.Length + 4) + 1 + options.Length + 2;
             int y = Math.Max(1, (winHeight - totalHeight) / 2);
 
-            // 1. Duży baner ASCII-art jak w MainMenu
-            Console.ForegroundColor = ConsoleColor.Red;
+            // 1. ASCII-art banner
             if (useWideBanner)
             {
+                TermColor.SetPair(TermColor.Red, TermColor.Black);
                 for (int i = 0; i < gameOverBanner.Length; i++)
                 {
                     WriteCentered(y++, gameOverBanner[i], winWidth);
@@ -74,28 +73,28 @@ public static class GameOverScreen
             }
             else
             {
-                Console.ForegroundColor = ConsoleColor.DarkRed;
+                TermColor.SetPair(TermColor.DarkRed, TermColor.Black);
                 WriteCentered(y++, "==========================================", winWidth);
-                Console.ForegroundColor = ConsoleColor.Red;
+                TermColor.SetPair(TermColor.Red, TermColor.Black);
                 WriteCentered(y++, CenterText(Loc.GameOverTitle, 42), winWidth);
-                Console.ForegroundColor = ConsoleColor.DarkRed;
+                TermColor.SetPair(TermColor.DarkRed, TermColor.Black);
                 WriteCentered(y++, "==========================================", winWidth);
             }
 
-            Console.ForegroundColor = ConsoleColor.Gray;
+            TermColor.SetPair(TermColor.Gray, TermColor.Black);
             WriteCentered(y++, Loc.GameOverSubtitle, winWidth);
             y++;
 
-            // 2. Tabelka podsumowania runu (bez dublowania wartości)
-            Console.ForegroundColor = ConsoleColor.DarkGray;
+            // 2. Run summary table
+            TermColor.SetPair(TermColor.DarkGray, TermColor.Black);
             WriteCentered(y++, topBorder, winWidth);
 
             string sectionTitle = $" {Loc.GameOverStatsHeader} ";
             string headerLine = $"│{CenterText(sectionTitle, tableInnerWidth + 2)}│";
-            Console.ForegroundColor = ConsoleColor.Cyan;
+            TermColor.SetPair(TermColor.Cyan, TermColor.Black);
             WriteCentered(y++, headerLine, winWidth);
 
-            Console.ForegroundColor = ConsoleColor.DarkGray;
+            TermColor.SetPair(TermColor.DarkGray, TermColor.Black);
             WriteCentered(y++, midBorder, winWidth);
 
             int labelColWidth = Math.Min(maxLabelLen, Math.Max(14, tableInnerWidth / 2));
@@ -110,30 +109,27 @@ public static class GameOverScreen
                 if (y >= 0 && y < Console.WindowHeight)
                 {
                     Console.SetCursorPosition(0, y);
+                    TermColor.SetPair(TermColor.DarkGray, TermColor.Black);
                     Console.Write(new string(' ', winWidth));
                     Console.SetCursorPosition(tableLeftX, y);
 
-                    Console.ForegroundColor = ConsoleColor.DarkGray;
                     Console.Write("│ ");
-
-                    Console.ForegroundColor = ConsoleColor.Gray;
+                    TermColor.SetFg(TermColor.Gray);
                     Console.Write(lClip.PadRight(labelColWidth));
                     Console.Write("  ");
-
-                    Console.ForegroundColor = ConsoleColor.White;
+                    TermColor.SetFg(TermColor.White);
                     Console.Write(vClip.PadLeft(valueColWidth));
-
-                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    TermColor.SetFg(TermColor.DarkGray);
                     Console.Write(" │");
                 }
                 y++;
             }
 
-            Console.ForegroundColor = ConsoleColor.DarkGray;
+            TermColor.SetPair(TermColor.DarkGray, TermColor.Black);
             WriteCentered(y++, botBorder, winWidth);
             y++;
 
-            // 3. Opcje menu (Nowy run / Menu główne / Wyjście)
+            // 3. Menu options
             int menuBoxWidth = Math.Min(36, Math.Max(26, winWidth - 6));
             int menuLeftX = Math.Max(0, (winWidth - menuBoxWidth) / 2);
 
@@ -146,33 +142,32 @@ public static class GameOverScreen
                 if (y >= 0 && y < Console.WindowHeight)
                 {
                     Console.SetCursorPosition(0, y);
+                    TermColor.SetPair(TermColor.Gray, TermColor.Black);
                     Console.Write(new string(' ', winWidth));
                     Console.SetCursorPosition(menuLeftX, y);
 
                     if (isSelected)
                     {
-                        Console.BackgroundColor = i == 0 ? ConsoleColor.Red : ConsoleColor.White;
-                        Console.ForegroundColor = i == 0 ? ConsoleColor.White : ConsoleColor.Black;
+                        TermColor.SetPair(i == 0 ? TermColor.White : TermColor.Black, i == 0 ? TermColor.Red : TermColor.White);
                     }
                     else
                     {
-                        Console.BackgroundColor = ConsoleColor.Black;
-                        Console.ForegroundColor = i == 2 ? ConsoleColor.DarkGray : ConsoleColor.Gray;
+                        TermColor.SetPair(i == 2 ? TermColor.DarkGray : TermColor.Gray, TermColor.Black);
                     }
 
                     Console.Write(centered);
-                    Console.ResetColor();
+                    TermColor.SetPair(TermColor.Gray, TermColor.Black);
                 }
                 y++;
             }
 
-            // 4. Stopka sterowania
+            // 4. Footer
             y++;
-            Console.ForegroundColor = ConsoleColor.DarkGray;
+            TermColor.SetPair(TermColor.DarkGray, TermColor.Black);
             WriteCentered(y, Loc.GameOverControlsHint, winWidth);
-            Console.ResetColor();
+            TermColor.ResetAll();
 
-            // 5. Obsługa klawiszy
+            // 5. Input
             var key = Console.ReadKey(true).Key;
             if (key == ConsoleKey.UpArrow || key == ConsoleKey.W)
             {
@@ -188,28 +183,33 @@ public static class GameOverScreen
             }
             else if (key == ConsoleKey.R)
             {
-                Console.Clear();
+                TermColor.ClearScreen();
                 return GameOverAction.NewRun;
             }
             else if (key == ConsoleKey.M)
             {
-                Console.Clear();
+                TermColor.ClearScreen();
                 return GameOverAction.MainMenu;
             }
             else if (key == ConsoleKey.Escape)
             {
+                TermColor.ResetAll();
+                Console.ResetColor();
                 Console.Clear();
                 return GameOverAction.Exit;
             }
             else if (key == ConsoleKey.Enter)
             {
-                Console.Clear();
-                return selectedIndex switch
+                if (selectedIndex == 2)
                 {
-                    0 => GameOverAction.NewRun,
-                    1 => GameOverAction.MainMenu,
-                    _ => GameOverAction.Exit
-                };
+                    TermColor.ResetAll();
+                    Console.ResetColor();
+                    Console.Clear();
+                    return GameOverAction.Exit;
+                }
+
+                TermColor.ClearScreen();
+                return selectedIndex == 0 ? GameOverAction.NewRun : GameOverAction.MainMenu;
             }
         }
     }

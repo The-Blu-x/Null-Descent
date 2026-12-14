@@ -4,9 +4,9 @@ namespace NullDescent;
 
 internal static class Program
 {
-    private const int MapWidth = 20;
-    private const int MapHeight = 10;
-    private const int PlayerViewRadius = 5;
+    private const int MapWidth = 64;
+    private const int MapHeight = 26;
+    private const int PlayerViewRadius = 7;
     private const int TargetFrameMs = 16; // ~60 FPS
 
     private const double PlayerMoveCooldown = 0.11;
@@ -27,12 +27,17 @@ internal static class Program
         {
             var menuAction = MainMenu.Show();
             if (menuAction == MainMenuAction.Exit)
+            {
+                TermColor.ResetAll();
+                Console.ResetColor();
+                Console.Clear();
                 return;
+            }
 
             bool keepPlaying = true;
             while (keepPlaying)
             {
-                Console.Clear();
+                TermColor.ClearScreen();
                 renderer.InvalidateBuffer();
 
                 char facing = 'N';
@@ -69,7 +74,7 @@ internal static class Program
                 {
                     if (string.IsNullOrWhiteSpace(msg)) return;
                     messageLog.Enqueue($"[{DateTime.Now:mm:ss}] {msg}");
-                    while (messageLog.Count > 3) messageLog.Dequeue();
+                    while (messageLog.Count > 4) messageLog.Dequeue();
                 }
 
                 AddLog(Loc.LogWelcome);
@@ -129,7 +134,6 @@ internal static class Program
                         if (keyInfo.KeyChar == '=')
                         {
                             DebugMenu.Open(gameMap, player, facing, MapWidth, renderer, entityTemplates, itemTemplates, tileTemplates, visibleTiles, showFov, Rnd);
-                            Console.Clear();
                             renderer.InvalidateBuffer();
                             lastMs = stopwatch.ElapsedMilliseconds;
                             break;
@@ -137,8 +141,7 @@ internal static class Program
 
                         if (keyInfo.Key == ConsoleKey.C)
                         {
-                            CharacterMenu.Open(player, MapWidth);
-                            Console.Clear();
+                            CharacterMenu.Open(player, renderer);
                             renderer.InvalidateBuffer();
                             lastMs = stopwatch.ElapsedMilliseconds;
                             break;
@@ -279,6 +282,13 @@ internal static class Program
                     }
 
                     // 3. Render frame & HUD
+                    if (renderer.IsWindowTooSmall())
+                    {
+                        renderer.RenderTooSmallWarning();
+                        Thread.Sleep(50);
+                        continue;
+                    }
+
                     currentViewRadius = PlayerViewRadius + player.Attributes.FovRadiusBonus;
                     visibleTiles = gameMap.ComputeFieldOfView(player.PositionX, player.PositionY, currentViewRadius);
                     renderer.RenderMapBuffered(gameMap, player, facing, visibleTiles, showFov);
@@ -321,6 +331,9 @@ internal static class Program
                             break;
 
                         case GameOverAction.Exit:
+                            TermColor.ResetAll();
+                            Console.ResetColor();
+                            Console.Clear();
                             return;
                     }
                 }

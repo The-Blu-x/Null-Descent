@@ -34,7 +34,7 @@ public static class MainMenu
 
             if (winWidth != lastWidth || winHeight != lastHeight)
             {
-                Console.Clear();
+                TermColor.ClearScreen();
                 lastWidth = winWidth;
                 lastHeight = winHeight;
             }
@@ -53,7 +53,7 @@ public static class MainMenu
             int startY = Math.Max(1, (winHeight - totalContentHeight) / 2);
 
             // 1. Render centered title banner
-            Console.ForegroundColor = ConsoleColor.Cyan;
+            TermColor.SetPair(TermColor.Cyan, TermColor.Black);
             if (useWideBanner)
             {
                 for (int i = 0; i < titleBanner.Length; i++)
@@ -69,7 +69,7 @@ public static class MainMenu
             }
 
             // Subtitle
-            Console.ForegroundColor = ConsoleColor.DarkGray;
+            TermColor.SetPair(TermColor.DarkGray, TermColor.Black);
             WriteCentered(startY + bannerHeight, Loc.MenuSubtitle, winWidth);
 
             // 2. Render centered menu options
@@ -80,7 +80,7 @@ public static class MainMenu
             {
                 int rowY = menuStartY + i;
                 bool isSelected = i == selectedIndex;
-                bool isPlaceholder = i == 1; // Continue option placeholder
+                bool isPlaceholder = i == 1;
 
                 string label = isSelected ? $"> {options[i]} <" : options[i];
                 string padded = CenterText(label, boxWidth);
@@ -90,28 +90,26 @@ public static class MainMenu
 
                 if (isSelected)
                 {
-                    Console.BackgroundColor = isPlaceholder ? ConsoleColor.DarkGray : ConsoleColor.White;
-                    Console.ForegroundColor = ConsoleColor.Black;
+                    TermColor.SetPair(TermColor.Black, isPlaceholder ? TermColor.DarkGray : TermColor.White);
                 }
                 else
                 {
-                    Console.BackgroundColor = ConsoleColor.Black;
-                    Console.ForegroundColor = isPlaceholder ? ConsoleColor.DarkGray : ConsoleColor.Gray;
+                    TermColor.SetPair(isPlaceholder ? TermColor.DarkGray : TermColor.Gray, TermColor.Black);
                 }
 
                 Console.Write(padded);
-                Console.ResetColor();
+                TermColor.SetPair(TermColor.Gray, TermColor.Black);
             }
 
-            // 3. Status message (e.g., when selecting Continue placeholder)
+            // 3. Status message
             int statusY = menuStartY + options.Length + 1;
-            Console.ForegroundColor = ConsoleColor.Yellow;
+            TermColor.SetPair(TermColor.Yellow, TermColor.Black);
             WriteCentered(statusY, statusMessage, winWidth);
 
             // 4. Controls hint footer
-            Console.ForegroundColor = ConsoleColor.DarkGray;
+            TermColor.SetPair(TermColor.DarkGray, TermColor.Black);
             WriteCentered(statusY + 2, Loc.MenuControlsHint, winWidth);
-            Console.ResetColor();
+            TermColor.ResetAll();
 
             // 5. Handle input
             var key = Console.ReadKey(true).Key;
@@ -137,25 +135,29 @@ public static class MainMenu
             {
                 switch (selectedIndex)
                 {
-                    case 0: // New Game
-                        Console.Clear();
+                    case 0:
+                        TermColor.ClearScreen();
                         return MainMenuAction.NewGame;
 
-                    case 1: // Continue (placeholder)
+                    case 1:
                         statusMessage = Loc.MenuContinueUnavailable;
                         break;
 
-                    case 2: // Language switch
+                    case 2:
                         Loc.Toggle();
                         break;
 
-                    case 3: // Exit
+                    case 3:
+                        TermColor.ResetAll();
+                        Console.ResetColor();
                         Console.Clear();
                         return MainMenuAction.Exit;
                 }
             }
             else if (key == ConsoleKey.Escape)
             {
+                TermColor.ResetAll();
+                Console.ResetColor();
                 Console.Clear();
                 return MainMenuAction.Exit;
             }

@@ -15,18 +15,21 @@ public static class DebugMenu
         bool showFov,
         Random rnd)
     {
-        int menuX = mapWidth + 3;
-        int menuWidth = 66;
+        int menuX = renderer.RightPanelInnerX;
+        int menuWidth = renderer.RightPanelInnerWidth;
+        int startY = 10;
+        int maxRows = Math.Max(10, (Console.WindowHeight - 1) - startY);
         Console.CursorVisible = false;
 
         void ClearRightPanel()
         {
-            Console.ResetColor();
-            for (int y = 0; y < 25; y++)
+            TermColor.SetPair(TermColor.Gray, TermColor.Black);
+            for (int y = startY; y < startY + maxRows; y++)
             {
                 Console.SetCursorPosition(menuX, y);
                 Console.Write(new string(' ', menuWidth));
             }
+            TermColor.ResetAll();
         }
 
         int RunMenu(string title, string[] options)
@@ -35,40 +38,42 @@ public static class DebugMenu
             while (true)
             {
                 ClearRightPanel();
-                Console.SetCursorPosition(menuX, 0);
-                Console.ForegroundColor = ConsoleColor.Cyan;
-                Console.Write(title + " [PAUSED]");
+                Console.SetCursorPosition(menuX, startY);
+                TermColor.SetPair(TermColor.Cyan, TermColor.Black);
+                string header = $"{title} [PAUSED]";
+                if (header.Length > menuWidth) header = header[..menuWidth];
+                Console.Write(header.PadRight(menuWidth));
 
-                for (int i = 0; i < options.Length; i++)
+                int visibleCount = Math.Min(options.Length, maxRows - 2);
+                int scrollOffset = selectedIndex >= visibleCount ? selectedIndex - visibleCount + 1 : 0;
+
+                for (int i = 0; i < visibleCount; i++)
                 {
-                    Console.SetCursorPosition(menuX, i + 2);
-                    if (i == selectedIndex)
+                    int optIdx = i + scrollOffset;
+                    Console.SetCursorPosition(menuX, startY + 2 + i);
+                    if (optIdx == selectedIndex)
                     {
-                        Console.BackgroundColor = ConsoleColor.White;
-                        Console.ForegroundColor = ConsoleColor.Black;
+                        TermColor.SetPair(TermColor.Black, TermColor.White);
                     }
                     else
                     {
-                        Console.BackgroundColor = ConsoleColor.Black;
-                        Console.ForegroundColor = ConsoleColor.Gray;
+                        TermColor.SetPair(TermColor.Gray, TermColor.Black);
                     }
 
-                    string text = options[i];
+                    string text = options[optIdx];
                     if (text.Length > menuWidth) text = text[..menuWidth];
                     Console.Write(text.PadRight(menuWidth));
                 }
-                Console.ResetColor();
+                TermColor.ResetAll();
 
                 var key = Console.ReadKey(true).Key;
                 if (key == ConsoleKey.UpArrow || key == ConsoleKey.W)
                 {
-                    selectedIndex--;
-                    if (selectedIndex < 0) selectedIndex = options.Length - 1;
+                    selectedIndex = (selectedIndex - 1 + options.Length) % options.Length;
                 }
                 else if (key == ConsoleKey.DownArrow || key == ConsoleKey.S)
                 {
-                    selectedIndex++;
-                    if (selectedIndex >= options.Length) selectedIndex = 0;
+                    selectedIndex = (selectedIndex + 1) % options.Length;
                 }
                 else if (key == ConsoleKey.Enter)
                 {
@@ -86,16 +91,18 @@ public static class DebugMenu
         int PromptNumber(string title, int defaultValue)
         {
             ClearRightPanel();
-            Console.SetCursorPosition(menuX, 0);
-            Console.ForegroundColor = ConsoleColor.Cyan;
-            Console.Write(title);
+            Console.SetCursorPosition(menuX, startY);
+            TermColor.SetPair(TermColor.Cyan, TermColor.Black);
+            Console.Write(title.PadRight(menuWidth));
 
-            Console.SetCursorPosition(menuX, 2);
-            Console.ForegroundColor = ConsoleColor.Gray;
-            Console.Write($"Enter count (Enter = {defaultValue}, ESC = cancel):");
+            Console.SetCursorPosition(menuX, startY + 2);
+            TermColor.SetFg(TermColor.Gray);
+            string promptHint = $"Count (Enter={defaultValue}, ESC=cancel):";
+            if (promptHint.Length > menuWidth) promptHint = promptHint[..menuWidth];
+            Console.Write(promptHint.PadRight(menuWidth));
 
-            Console.SetCursorPosition(menuX, 4);
-            Console.ForegroundColor = ConsoleColor.White;
+            Console.SetCursorPosition(menuX, startY + 4);
+            TermColor.SetFg(TermColor.White);
             Console.Write("> ");
 
             string input = "";
@@ -108,12 +115,14 @@ public static class DebugMenu
                 if (keyInfo.Key == ConsoleKey.Escape)
                 {
                     Console.CursorVisible = false;
+                    TermColor.ResetAll();
                     ClearRightPanel();
                     return -1;
                 }
                 else if (keyInfo.Key == ConsoleKey.Enter)
                 {
                     Console.CursorVisible = false;
+                    TermColor.ResetAll();
                     ClearRightPanel();
                     if (string.IsNullOrWhiteSpace(input)) return defaultValue;
                     return int.TryParse(input, out int val) && val > 0 ? val : defaultValue;
@@ -121,14 +130,16 @@ public static class DebugMenu
                 else if (keyInfo.Key == ConsoleKey.Backspace && input.Length > 0)
                 {
                     input = input[..^1];
-                    Console.SetCursorPosition(menuX + 2, 4);
+                    Console.SetCursorPosition(menuX + 2, startY + 4);
+                    TermColor.SetPair(TermColor.White, TermColor.Black);
                     Console.Write(input + " ");
-                    Console.SetCursorPosition(menuX + 2 + input.Length, 4);
+                    Console.SetCursorPosition(menuX + 2 + input.Length, startY + 4);
                 }
                 else if (char.IsDigit(keyInfo.KeyChar) && input.Length < 9)
                 {
                     input += keyInfo.KeyChar;
-                    Console.SetCursorPosition(menuX + 2, 4);
+                    Console.SetCursorPosition(menuX + 2, startY + 4);
+                    TermColor.SetPair(TermColor.White, TermColor.Black);
                     Console.Write(input);
                 }
             }
@@ -140,27 +151,30 @@ public static class DebugMenu
             int cursorY = player.PositionY;
 
             ClearRightPanel();
-            Console.SetCursorPosition(menuX, 0);
-            Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.Write("TARGETING MODE");
-            Console.SetCursorPosition(menuX, 2);
-            Console.ForegroundColor = ConsoleColor.White;
-            Console.Write("Use Arrows/WASD to move cursor.");
-            Console.SetCursorPosition(menuX, 3);
-            Console.Write("Press ENTER to place.");
-            Console.SetCursorPosition(menuX, 4);
-            Console.Write("Press ESC to cancel.");
+            Console.SetCursorPosition(menuX, startY);
+            TermColor.SetPair(TermColor.Yellow, TermColor.Black);
+            Console.Write("TARGETING MODE".PadRight(menuWidth));
+            Console.SetCursorPosition(menuX, startY + 2);
+            TermColor.SetFg(TermColor.White);
+            Console.Write("Use Arrows/WASD to move cursor.".PadRight(menuWidth));
+            Console.SetCursorPosition(menuX, startY + 3);
+            Console.Write("Press ENTER to place.".PadRight(menuWidth));
+            Console.SetCursorPosition(menuX, startY + 4);
+            Console.Write("Press ESC to cancel.".PadRight(menuWidth));
+            TermColor.ResetAll();
 
             while (true)
             {
                 renderer.InvalidateBuffer();
                 renderer.RenderMapBuffered(gameMap, player, facing, visibleTiles, showFov);
 
-                Console.SetCursorPosition(cursorX, cursorY);
-                Console.BackgroundColor = ConsoleColor.White;
-                Console.ForegroundColor = ConsoleColor.Black;
-                Console.Write('X');
-                Console.ResetColor();
+                if (renderer.TryMapToScreen(player, cursorX, cursorY, out int screenX, out int screenY))
+                {
+                    Console.SetCursorPosition(screenX, screenY);
+                    TermColor.SetPair(TermColor.Black, TermColor.White);
+                    Console.Write('X');
+                    TermColor.ResetAll();
+                }
 
                 var key = Console.ReadKey(true).Key;
                 int nextX = cursorX;
@@ -203,7 +217,7 @@ public static class DebugMenu
             for (int i = 0; i < entityTemplates.Count; i++)
             {
                 var t = entityTemplates[i];
-                opts[i] = $"[Lv.{t.Level} {t.TierLabel}] {t.Name} ({t.Symbol})";
+                opts[i] = $"[Lv.{t.Level} {t.TierLabel}] {t.DisplayName} ({t.Symbol})";
             }
 
             int selected = RunMenu("SELECT ENTITY", opts);
@@ -213,7 +227,7 @@ public static class DebugMenu
                 {
                     var t = entityTemplates[selected];
                     gameMap.PlaceEntity(
-                        new Entity(t.Id, t.Name, t.Symbol, t.DefaultHealth, t.CurrentHealth, t.BaseDMG, null, tx, ty, t.IsWalkable, t.Behavior, t.CanMove, t.BaseArmor, t.BaseMagicResist, t.BaseAgility, t.Level, t.ChallengeTier, t.XpReward, t.MinFloor, t.MaxFloor),
+                        new Entity(t.Id, t.Name, t.Symbol, t.DefaultHealth, t.CurrentHealth, t.BaseDMG, null, tx, ty, t.IsWalkable, t.Behavior, t.CanMove, t.BaseArmor, t.BaseMagicResist, t.BaseAgility, t.Level, t.ChallengeTier, t.XpReward, t.MinFloor, t.MaxFloor, t.NameEn),
                         tx,
                         ty);
                 }
@@ -267,10 +281,14 @@ public static class DebugMenu
         }
         else if (mainChoice == 4)
         {
-            Console.Clear();
+            TermColor.ClearScreen();
+            TermColor.SetPair(TermColor.Gray, TermColor.Black);
             Console.WriteLine(gameMap.GenerateReport());
+            TermColor.SetFg(TermColor.DarkGray);
             Console.WriteLine("\nPress any key to return...");
+            TermColor.ResetAll();
             Console.ReadKey(true);
+            renderer.InvalidateBuffer();
         }
         else if (mainChoice == 5)
         {
@@ -290,15 +308,19 @@ public static class DebugMenu
 
             if (mode == 0)
             {
-                Console.Clear();
+                TermColor.ClearScreen();
+                TermColor.SetPair(TermColor.Gray, TermColor.Black);
                 Console.WriteLine(CombatTester.RunUnitShowcase(rnd));
+                TermColor.SetFg(TermColor.DarkGray);
                 Console.WriteLine("Press any key to return...");
+                TermColor.ResetAll();
                 Console.ReadKey(true);
+                renderer.InvalidateBuffer();
             }
             else if (mode == 1 || mode == 2)
             {
                 string[] fighterOpts = fighters
-                    .Select(f => $"[{f.TierLabel} | Lv.{f.Level}] {f.Name} (HP:{f.MaxHealth} ATK:{f.TotalAttackPower:F1} ARM:{f.TotalArmor}% AGI:{f.TotalAgility})")
+                    .Select(f => $"[{f.TierLabel} | Lv.{f.Level}] {f.DisplayName} (HP:{f.MaxHealth} ATK:{f.TotalAttackPower:F1} ARM:{f.TotalArmor}% AGI:{f.TotalAgility})")
                     .ToArray();
 
                 int idxA = RunMenu("SELECT FIGHTER 1", fighterOpts);
@@ -314,14 +336,18 @@ public static class DebugMenu
                             if (iterations == -1) return;
                         }
 
-                        Console.Clear();
+                        TermColor.ClearScreen();
+                        TermColor.SetPair(TermColor.Gray, TermColor.Black);
                         string report = mode == 1
                             ? CombatTester.SimulateSingleDuelReport(fighters[idxA], fighters[idxB], rnd)
                             : CombatTester.SimulateBatchBattles(fighters[idxA], fighters[idxB], iterations, rnd);
 
                         Console.WriteLine(report);
+                        TermColor.SetFg(TermColor.DarkGray);
                         Console.WriteLine("\nPress any key to return...");
+                        TermColor.ResetAll();
                         Console.ReadKey(true);
+                        renderer.InvalidateBuffer();
                     }
                 }
             }
